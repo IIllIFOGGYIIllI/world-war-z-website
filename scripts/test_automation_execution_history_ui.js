@@ -32,6 +32,6 @@ assert.ok(renderer.includes('document.createElement') &&
 assert.ok(css.includes('.wwz-automation-history-grid'));
 assert.ok(css.includes('@media(max-width:850px)'));
 assert.ok(loader.includes('&automationhistory=1'), 'Lazy assets should be cache busted');
-assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '\\d{4}-\\d{2}-\\d{2}-[a-z0-9-]+';/, 'PWA must keep a release revision');
+assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '\d{4}-\d{2}-\d{2}-[a-z0-9-]+';/, 'PWA must keep a release revision');
 new vm.Script(js, {filename: 'community.js'});
 console.log('PASS: Owner-only, server-scoped, read-only automation history UI');
