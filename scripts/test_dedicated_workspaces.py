@@ -66,10 +66,12 @@ def validate(site: Path) -> None:
         if route["key"] == "community/events":
             assert panel.select_one("[data-raid-damage-controls]")
             assert panel.select_one("[data-vehicle-wipe-owner]")
+            assert panel.select_one("[data-automation-history-owner]")
             assert panel.select_one("[data-automation-send-test]")
         elif view == "community":
             assert not panel.select("[data-raid-damage-controls]")
             assert not panel.select("[data-vehicle-wipe-owner]")
+            assert not panel.select("[data-automation-history-owner]"), (f"History leaked into {route['key']}")
     source = (site / "dashboard.html").read_text(encoding="utf-8")
     assert "data-view-panel=\"staff\"" not in source
     assert "data-view-panel=\"community\"" not in source

@@ -1,0 +1,48 @@
+/* V3.24: consistent mobile layout on every physical Command Centre page. */
+body.wwz-v3-dashboard .dashboard-main,
+body.wwz-v3-dashboard .dashboard-view,
+body.wwz-v3-dashboard .dashboard-view [data-dashboard-section]{
+  min-width:0;max-width:100%;box-sizing:border-box;
+}
+.wwz-pwa-sidebar-check{display:grid;gap:6px;min-width:0;margin:14px 0;padding:12px;border:1px solid rgba(238,232,222,.13);border-radius:12px;background:rgba(255,255,255,.035)}
+.wwz-pwa-sidebar-check .pwa-check-updates{min-width:0;width:100%;min-height:44px;font-size:.8rem;letter-spacing:0;text-transform:none}
+.wwz-pwa-sidebar-check small{display:block;min-width:0;color:#abb6bd;font-size:.73rem;line-height:1.45;overflow-wrap:anywhere}
+.wwz-pwa-sidebar-check small[data-tone="error"]{color:#ffc3b0}
+.wwz-pwa-sidebar-check small[data-tone="ready"]{color:#a9dec3}
+@media(max-width:980px){
+  html{scroll-padding-top:calc(var(--topbar,72px) + env(safe-area-inset-top,0px) + 10px)}
+  body.wwz-v3-dashboard .dashboard-shell{grid-template-columns:minmax(0,1fr)!important}
+  body.wwz-v3-dashboard .dashboard-main{grid-column:1/-1;width:100%;min-width:0}
+  body.wwz-v3-dashboard .dashboard-view :is(.panel,.inset-panel,.community-panel,.view-heading){min-width:0;max-width:100%;box-sizing:border-box}
+  body.wwz-v3-dashboard .dashboard-view :is(.responsive-table,.wwz-table-scroll,.table-scroll){
+    max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  }
+  body.wwz-v3-dashboard .dashboard-view :is(.panel-heading,.community-panel-heading,.view-heading){min-width:0;gap:12px;overflow-wrap:anywhere}
+  body.wwz-v3-dashboard .dashboard-view :is(.panel-heading,.community-panel-heading)>div{min-width:0}
+}
+@media(max-width:720px){
+  body.wwz-v3-dashboard .dashboard-main{
+    padding:14px max(12px,env(safe-area-inset-left,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-right,0px))!important;
+  }
+  body.wwz-v3-dashboard .dashboard-view :is(.view-heading,.wwz-dedicated-heading){min-height:0;padding:16px 15px!important;margin-bottom:14px}
+  body.wwz-v3-dashboard .dashboard-view .view-heading :is(h1,h2){
+    font-size:clamp(1.55rem,5.9vw,2.1rem)!important;line-height:1.15!important;overflow-wrap:anywhere;letter-spacing:-.02em;
+  }
+  body.wwz-v3-dashboard .dashboard-view :is(.panel,.community-panel):not(.interactive-map-panel){padding:clamp(12px,3.5vw,19px)}
+  body.wwz-v3-dashboard .dashboard-view :is(.panel-heading,.community-panel-heading){display:flex;flex-wrap:wrap;align-items:flex-start}
+  body.wwz-v3-dashboard .dashboard-view :is(.panel-heading,.community-panel-heading) :is(h2,h3,h4){
+    font-size:clamp(1rem,4.5vw,1.25rem);line-height:1.25;overflow-wrap:anywhere;
+  }
+  body.wwz-v3-dashboard .dashboard-view :is(.heading-actions,.panel-heading-actions,.community-form-actions,.dialog-actions){flex-wrap:wrap;min-width:0;max-width:100%;gap:9px}
+  body.wwz-v3-dashboard .dashboard-view :is(.heading-actions,.panel-heading-actions,.community-form-actions)>:is(button,a,select){min-width:0;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+  body.wwz-v3-dashboard .dashboard-view :is(.operations-context-grid,.wwz-automation-history-grid,.community-automation-history-grid){grid-template-columns:minmax(0,1fr)}
+  body.wwz-v3-dashboard .dashboard-view :is(.map-frame,.interactive-map-panel){min-width:0;max-width:100%}
+  body.wwz-v3-dashboard .dashboard-view :is(.community-inline-note,.panel-note,.empty-state){overflow-wrap:anywhere;line-height:1.5}
+  body.wwz-v3-dashboard .dashboard-view :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){box-sizing:border-box;max-width:100%}
+}
+@media(max-width:420px){
+  body.wwz-v3-dashboard .dashboard-main{padding-inline:10px!important}
+  body.wwz-v3-dashboard .dashboard-view :is(.view-heading,.wwz-dedicated-heading){padding:14px 12px!important}
+  body.wwz-v3-dashboard .dashboard-view :is(.heading-actions,.community-form-actions)>:is(button,a){flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){body.wwz-v3-dashboard .dashboard-view{scroll-behavior:auto!important}}

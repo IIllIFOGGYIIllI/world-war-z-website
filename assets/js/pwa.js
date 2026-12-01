@@ -13,6 +13,7 @@
   let reloadingForUpdate = false;
   let confirmedUpdatePending = false;
   const UPDATE_RELOAD_KEY = 'wwz_pwa_update_pending';
+  const UPDATE_CHECK_SESSION_KEY = 'wwz_pwa_last_auto_check_at';
   const COMPANION_RELEASE_URL = 'assets/data/companion-release.json';
   const NATIVE_VERSION_KEY = 'wwz_android_native_version';
   const NATIVE_VERSION_CODE_KEY = 'wwz_android_native_version_code';
@@ -270,6 +271,16 @@
   let lastForegroundCheckAt = 0;
   let updateCheckPromise = null;
   const FOREGROUND_UPDATE_CHECK_MS = 15 * 60_000;
+  const lastSessionAutoCheck = () => {
+    try { return Number(sessionStorage.getItem(UPDATE_CHECK_SESSION_KEY)) || 0; }
+    catch { return 0; }
+  };
+  const recordAutoCheck = () => {
+    lastForegroundCheckAt = Date.now();
+    // The 78 dashboard routes are full HTML documents. Avoid rechecking the
+    // same worker on every sidebar navigation within one browser tab.
+    try { sessionStorage.setItem(UPDATE_CHECK_SESSION_KEY, String(lastForegroundCheckAt)); } catch {}
+  };
 
   const updateButtons = () => [...document.querySelectorAll('[data-pwa-check-updates]')];
   const updateStatus = (message, tone = '') => {
@@ -283,6 +294,25 @@
     // The dashboard has a dedicated Settings card and sidebar shortcut.
     // For other pages, expose an unobtrusive manual check in site navigation.
     if (!updateButtons().length) {
+      const sidebar = document.querySelector('.dashboard-sidebar');
+      if (sidebar) {
+        const panel = document.createElement('div');
+        panel.className = 'wwz-pwa-sidebar-check';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.pwaCheckUpdates = '';
+        button.className = 'pwa-check-updates';
+        button.textContent = 'Check for Updates';
+        const status = document.createElement('small');
+        status.dataset.pwaUpdateStatus = '';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        status.textContent = 'Update checks enabled';
+        panel.append(button, status);
+        const footer = sidebar.querySelector('.sidebar-footer');
+        if (footer) sidebar.insertBefore(panel, footer);
+        else sidebar.append(panel);
+      }
       const navigation = document.querySelector('.site-navigation');
       if (navigation) {
         const button = document.createElement('button');
@@ -438,7 +468,7 @@
           showUpdateReady();
           return true;
         }
-        lastForegroundCheckAt = Date.now();
+        recordAutoCheck();
         await registration.update();
         // A new worker may still be installing when update() resolves. Do not
         // report "up to date" before its state has settled.
@@ -481,7 +511,7 @@
 
   const checkForegroundUpdates = () => {
     if (document.hidden || navigator.onLine === false || !activeServiceWorkerRegistration) return;
-    if (Date.now() - lastForegroundCheckAt < FOREGROUND_UPDATE_CHECK_MS) return;
+    if (Date.now() - Math.max(lastForegroundCheckAt, lastSessionAutoCheck()) < FOREGROUND_UPDATE_CHECK_MS) return;
     void checkForPwaUpdates();
   };
 
@@ -521,7 +551,7 @@
     ensureUpdateControls();
     syncNetworkState();
     void registerServiceWorker().then((registration) => {
-      if (registration) void checkForPwaUpdates();
+      if (registration) checkForegroundUpdates();
     });
     setInterval(checkForegroundUpdates, FOREGROUND_UPDATE_CHECK_MS);
     void checkNativeRelease(installedRelease);

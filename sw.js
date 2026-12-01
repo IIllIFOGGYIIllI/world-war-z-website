@@ -8,7 +8,7 @@ const WWZ_PWA_CACHE_REVISION = 'community-workflows-1';
 const WWZ_PWA_CACHE_RELEASE_VERSION = '1.27.0';
 // Bump this token on every deployed website update. Changing sw.js makes installed
 // PWAs/TWAs discover the update and surface the existing "Update Now" flow.
-const WWZ_PWA_UPDATE_REVISION = '2026-11-24-automation-history-1';
+const WWZ_PWA_UPDATE_REVISION = '2026-12-02-mobile-pages-pwa-1';
 // Each deployed revision gets a fresh shell/static cache, while the bounded map
 // tile/data caches keep their own independent generations. This ensures an
 // accepted update does not reload stale JS/CSS from a previous PWA release.
@@ -60,6 +60,7 @@ const APP_SHELL = [
   './assets/css/sitewide-v313-controls.css?v=3.13.0&rev=forms-navigation-1',
   './assets/css/dashboard/command-palette-v314.css?v=3.14.0&rev=touch-search-1',
   './assets/css/dashboard/mobile-v315.css?v=3.15.0&rev=mobile-usability-1',
+  './assets/css/dashboard/mobile-v324.css?v=3.24.0&rev=mobile-pages-pwa-1',
   './assets/css/dashboard/topbar-v316.css?v=3.16.0&rev=mobile-header-1',
   './assets/css/dashboard/workspace-v317.css?v=3.17.0&rev=workspace-polish-1',
   './assets/css/dashboard/policy-account-v318.css?v=3.19.2&rev=audit-isolation-1',
@@ -263,6 +264,7 @@ self.addEventListener('fetch', (event) => {
       || url.pathname.endsWith('/assets/data/companion-release.json')
       // Keep sign-in and guild-scoped access handling current in installed PWAs.
       // A stale script could incorrectly clear the shared Discord session.
+      || url.pathname.endsWith('/assets/js/pwa.js')
       || url.pathname.endsWith('/assets/js/dashboard/account.js')
       || url.pathname.endsWith('/assets/js/dashboard/ios-auth-handoff.js')
       || url.pathname.endsWith('/assets/js/dashboard/core.js')

@@ -131,7 +131,7 @@ def make_page(template_html: str, route: dict[str, str],
     # Raid/vehicle automation live ABOVE the Community tabs in the authoring
     # template. Only Events gets these controls, not Analytics/App/Notifications.
     if view == "community" and section != "events":
-        for selector in ("[data-raid-damage-controls]", "[data-vehicle-wipe-owner]"):
+        for selector in ("[data-raid-damage-controls]", "[data-vehicle-wipe-owner]", "[data-automation-history-owner]"):
             for element in list(active.select(selector)):
                 element.decompose()
 
