@@ -63,6 +63,7 @@ jobs:
           node scripts/test_operation_failure_scope.js
           node scripts/test_operations_centre_2.js
           node scripts/test_intelligence_scope.js
+          node scripts/test_economy_intelligence.js
           node scripts/test_command_centre_scope.js
           node scripts/test_ui_polish_consistency.js
           node scripts/test_site_refinement.js
@@ -124,7 +125,7 @@ jobs:
           node scripts/test_zone_manual_coordinates.js
           find assets/js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      - name: Generate 78 dedicated dashboard HTML pages
+      - name: Generate dedicated dashboard HTML pages
         run: |
           python3 -m pip install beautifulsoup4==4.14.2
           python3 scripts/build_dashboard_pages.py --output-root .

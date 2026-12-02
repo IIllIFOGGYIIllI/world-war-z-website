@@ -81,6 +81,11 @@ def validate(site: Path) -> None:
     assert (site / "workspaces/zones-manage.html").is_file()
     assert (site / "workspaces/community-analytics.html").is_file()
     assert (site / "workspaces/staff-server-controls.html").is_file()
+    assert (site / "workspaces/staff-economy-intelligence.html").is_file()
+    assert next(row for row in rows if row["key"] == "staff/economy-intelligence")["access"] == "owner"
+    report = BeautifulSoup((site / "workspaces/staff-economy-intelligence.html").read_text(encoding="utf-8"), "html.parser")
+    assert report.select_one("[data-economy-intelligence-root][data-owner-only]")
+    assert not report.select_one("[data-economy-panels]")
     print(f"PASS: {len(rows)} genuinely independent dashboard HTML pages; "
           "no other workspace panels or tabs shipped inside each document.")
 

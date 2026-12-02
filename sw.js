@@ -8,7 +8,7 @@ const WWZ_PWA_CACHE_REVISION = 'community-workflows-1';
 const WWZ_PWA_CACHE_RELEASE_VERSION = '1.27.0';
 // Bump this token on every deployed website update. Changing sw.js makes installed
 // PWAs/TWAs discover the update and surface the existing "Update Now" flow.
-const WWZ_PWA_UPDATE_REVISION = '2026-12-03-intelligence-1';
+const WWZ_PWA_UPDATE_REVISION = '2026-12-03-economy-intelligence-1';
 // Each deployed revision gets a fresh shell/static cache, while the bounded map
 // tile/data caches keep their own independent generations. This ensures an
 // accepted update does not reload stale JS/CSS from a previous PWA release.
@@ -62,6 +62,8 @@ const APP_SHELL = [
   './assets/css/dashboard/mobile-v315.css?v=3.15.0&rev=mobile-usability-1',
   './assets/css/dashboard/mobile-v324.css?v=3.24.0&rev=mobile-pages-pwa-1',
   './assets/css/components/player-evidence.css?v=1.22.93',
+  './assets/css/dashboard/economy-intelligence.css?v=1.22.93',
+  './assets/js/dashboard/economy-intelligence.js?v=1.22.93',
   './assets/js/core/player-evidence.js?v=1.22.93',
   './assets/css/dashboard/topbar-v316.css?v=3.16.0&rev=mobile-header-1',
   './assets/css/dashboard/workspace-v317.css?v=3.17.0&rev=workspace-polish-1',
