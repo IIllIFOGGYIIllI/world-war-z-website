@@ -26,7 +26,7 @@ const response={
   access:{level:'owner',can_control_server:true,can_retry_failures:true},
   health:{score:96,state:'healthy'}, workers:[{state:'critical',label:'Shop delivery',status:'Stopped'}],
   worker_summary:{total:1,running:0,attention:1},
-  services:[],signals:[],recent_errors:[],history:[],runtime:{},restart_summary:{},adm:{},
+  services:[],signals:[],recent_errors:[],history:[],runtime:{population_recorded:true,players_current:0,players_maximum:26,status_observed_at:new Date(Date.now()-15*60000).toISOString()},restart_summary:{},adm:{session_reconcile_complete:false,incomplete_retry_seconds:120},
   failure_count:1, audit:{failures_24h:1},
   delivery_queue:{available:true,open:6,failed:2,approvals:1,cleanup_due:1,
     items:{queued:2,failed:1},rentals:{awaiting_approval:1,failed:1,active:1},
@@ -46,6 +46,10 @@ vm.runInNewContext(fs.readFileSync('assets/js/dashboard/operations-centre.js','u
  await window.WWZOperationsCentre.refresh();
  const text=(q)=>elements.get(q)?.textContent;
  assert.equal(text('[data-operations-delivery-open]'),'6');
+ assert.equal(text('[data-operations-population]'),'0/26');
+ assert.match(text('[data-operations-population-note]'),/Stale snapshot/);
+ assert.match(text('[data-operations-adm-evidence]'),/sessions preserved/);
+ assert.match(text('[data-operations-adm-retry]'),/120 seconds/);
  assert.equal(text('[data-operations-delivery-failed]'),'2');
  assert.equal(text('[data-operations-delivery-approvals]'),'1');
  assert.match(text('[data-operations-delivery-items]'),/2 queued/);
@@ -71,12 +75,14 @@ vm.runInNewContext(fs.readFileSync('assets/js/dashboard/operations-centre.js','u
  requests[0]({ok:true,status:200,json:async()=>response});
  await stale;
  assert.match(text('[data-operations-updated]'),/Selected server changed/);
- const fresh={...response,scope:{server_key:'nasdara-pvp',map_name:'Nasdara PvP'},
+ const fresh={...response,scope:{server_key:'nasdara-pvp',map_name:'Nasdara PvP'}, runtime:{population_recorded:false},
    delivery_queue:{available:true,open:2,failed:0,approvals:0,cleanup_due:0,items:{},rentals:{}}};
  requests[1]({ok:true,status:200,json:async()=>fresh});
  await Promise.resolve();
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(text('[data-operations-delivery-open]'),'2');
+ assert.equal(text('[data-operations-population]'),'—');
+ assert.equal(text('[data-operations-population-note]'),'Population unavailable');
  assert.match(text('[data-operations-control-state]'),/Owner verified/);
  console.log('Operations Centre Stage 5B checks passed: delivery, scoped access and stale-request isolation.');
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -2007,7 +2007,8 @@ def validate_pwa(errors: list[str], info: list[str]) -> None:
         'escrow payout',
         'recipient_bank_balance',
         'await load({ quiet: true })',
-        'Livonia Player Marketplace',
+        'Player Marketplace is not currently enabled for this Nasdara treasury',
+        'Treasury response does not match the selected server.',
     ):
         if token not in treasury_js:
             errors.append(f"treasury.js: missing Treasury & Escrow integration: {token}")
