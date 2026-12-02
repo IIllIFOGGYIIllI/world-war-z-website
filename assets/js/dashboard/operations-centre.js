@@ -261,8 +261,11 @@
 
     set('[data-operations-context-world]', scope.map_name || 'Selected server');
     set('[data-operations-context-server]', [scope.server_name || 'World War Z', scope.platform].filter(Boolean).join(' · '));
-    set('[data-operations-population]', `${Math.max(0, Number(runtime.players_current) || 0)}/${Math.max(0, Number(runtime.players_maximum) || 0)}`);
-    set('[data-operations-population-note]', 'Live DayZ population');
+    const observed = Date.parse(runtime.status_observed_at || '');
+    const age = Number.isFinite(observed) ? Math.max(0,Math.floor((Date.now()-observed)/60000)) : null;
+    const recorded = runtime.population_recorded === true;
+    set('[data-operations-population]', recorded ? `${Math.max(0,Number(runtime.players_current)||0)}/${Math.max(0,Number(runtime.players_maximum)||0)}` : '—');
+    set('[data-operations-population-note]', !recorded ? 'Population unavailable' : age===null?'Recorded count · time unavailable':`${age>11?'Stale snapshot':'Last confirmed snapshot'} · ${age}m ago`);
     set('[data-operations-live-state]', stateLabel(runtime.dayz_status));
     set('[data-operations-nitrado-state]', `Nitrado: ${stateLabel(runtime.nitrado_status)}`);
     set('[data-operations-next-restart]', restart.next_scheduled_restart ? timeLabel(restart.next_scheduled_restart) : 'Not scheduled');
@@ -286,6 +289,8 @@
     set('[data-operations-adm-last-success]', timeLabel(adm.last_success_at));
     set('[data-operations-adm-last-log]', timeLabel(adm.last_log_seen_at));
     set('[data-operations-adm-reconcile]', timeLabel(adm.last_session_reconcile_at));
+    set('[data-operations-adm-evidence]', adm.session_reconcile_complete === true ? 'Complete roster recorded' : adm.session_reconcile_complete === false ? 'Incomplete roster · sessions preserved' : 'Not yet verified');
+    set('[data-operations-adm-retry]', Number(adm.incomplete_retry_seconds)>0 ? Number(adm.incomplete_retry_seconds)+' seconds after incomplete evidence' : 'Unavailable');
     set('[data-operations-adm-last-error]', adm.last_error_kind ? friendly(adm.last_error_kind) : 'None recorded');
   };
 
@@ -333,7 +338,7 @@
       'restart-next-detail', 'restart-countdown-detail', 'restart-interval',
       'restart-last', 'restarts-7d', 'restart-source', 'restart-sync',
       'adm-state', 'adm-poll-interval', 'adm-last-poll', 'adm-last-success',
-      'adm-last-log', 'adm-reconcile', 'adm-last-error'
+      'adm-last-log', 'adm-reconcile', 'adm-evidence', 'adm-retry', 'adm-last-error'
     ]) set(`[data-operations-${key}]`, '—');
     set('[data-operations-updated]', 'Selected server changed · refresh required');
     if (errorNote) errorNote.hidden = true;
@@ -370,7 +375,8 @@
     } catch (_) {
       if (!isCurrent(epoch, serverKey, token)) return;
       if (errorNote) errorNote.hidden = false;
-      set('[data-operations-updated]', 'Live snapshot unavailable');
+      set('[data-operations-updated]', 'Refresh failed · previously displayed snapshot may be stale');
+      set('[data-operations-population-note]', 'Last refresh failed · count not current');
     } finally {
       if (epoch === requestEpoch) {
         requestInProgress = false;

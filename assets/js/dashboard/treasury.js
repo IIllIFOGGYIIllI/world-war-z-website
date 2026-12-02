@@ -12,6 +12,8 @@
   const token = () => storageGet(AUTH_SESSION_KEY);
   let loading = false;
   let payload = null;
+  let treasuryEpoch = 0;
+  const selectedKey = () => String(window.WWZServerContext?.getSelectedServer?.()?.key || '');
 
   const localTime = (iso) => {
     const time = Date.parse(String(iso || ''));
@@ -151,15 +153,13 @@
     renderEscrows(canAdmin ? treasury.escrows : []);
     const market = q('[data-treasury-market-note]');
     if (market) {
-      const isLivonia = String(data.server_key || '').toLowerCase().includes('livonia');
-      market.textContent = isLivonia
-        ? 'Livonia Player Marketplace is planned for the next dedicated economy phase and will use this escrow framework.'
-        : 'Player Marketplace remains intentionally disabled here; the planned marketplace is Livonia-specific.';
+      market.textContent = 'Player Marketplace is not currently enabled for this Nasdara treasury. Existing escrow and contribution records remain separate by server.';
     }
   };
 
   // Clear previous-world financial data on selection changes or denial.
   const clearServerSnapshot = () => {
+    treasuryEpoch++; loading = false;
     payload = null;
     [
       '[data-treasury-available]', '[data-treasury-reserved]',
@@ -175,22 +175,26 @@
 
   const load = async ({ quiet = false } = {}) => {
     if (loading) return;
-    const session = token();
-    if (!session) { if (!quiet) setMessage('Sign in with Discord to view the community treasury.', 'error'); return; }
+    const session = token(), serverKey = selectedKey();
+    if (!session || !serverKey) { if (!quiet) setMessage('Select a server and sign in with Discord to view the community treasury.', 'error'); return; }
+    const epoch = ++treasuryEpoch;
+    const isCurrent = () => epoch === treasuryEpoch && token() === session && selectedKey() === serverKey;
     loading = true;
     if (!quiet) setMessage('Loading community treasury…');
     try {
       const response = await authFetch(STATE_URL, { headers: { Accept: 'application/json', Authorization: `Bearer ${session}` } });
       const data = await response.json().catch(() => ({}));
+      if (!isCurrent()) return;
       if (response.status === 401 || response.status === 403) {
         clearServerSnapshot();
         setMessage(data.message || 'Treasury access is unavailable for this server. Your Discord login remains active.', 'error');
         return;
       }
       if (!response.ok || data.status !== 'ok') throw new Error(data.message || 'Community treasury is unavailable.');
+      if (String(data.server_key || '') !== serverKey) throw new Error('Treasury response does not match the selected server.');
       render(data); setMessage('');
-    } catch (error) { setMessage(error.message || 'Community treasury is unavailable.', 'error'); }
-    finally { loading = false; }
+    } catch (error) { if(isCurrent()) setMessage(error.message || 'Community treasury is unavailable.', 'error'); }
+    finally { if(epoch===treasuryEpoch) loading = false; }
   };
 
   q('[data-treasury-contribute]')?.addEventListener('click', async () => {

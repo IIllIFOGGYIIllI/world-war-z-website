@@ -134,6 +134,13 @@
     });});
   };
 
+  let analyticsDays = 14, overviewEpoch = 0;
+  const analyticsRange = qs('[data-community-analytics-range]');
+  const clearAnalytics = (message = 'Awaiting selected server data') => {
+    for(const selector of ['[data-community-online]','[data-community-profiles]','[data-community-activity]','[data-community-participants]']) setOptionalText(selector,'—');
+    for(const selector of ['[data-community-extra-metrics]','[data-community-chart]','[data-community-locations]']) qs(selector)?.replaceChildren();
+    setOptionalText('[data-community-analytics-evidence]',message);
+  };
   const renderAnalytics = (payload) => {
     const a=payload.analytics||{}, s=a.summary||{}, p=a.players||{}, perf=payload.performance||{};
     setOptionalText('[data-community-map-name]',payload.map_name||'Current server');
@@ -141,19 +148,33 @@
     setOptionalText('[data-community-profiles]',Number(p.profiles||0).toLocaleString());
     setOptionalText('[data-community-activity]',Number(s.activity||0).toLocaleString());
     setOptionalText('[data-community-participants]',Number(s.unique_participants||0).toLocaleString());
+    const nasdara = payload.map_key === 'badlands';
+    const confirmed = a.activity_metric === 'recorded_pvp_kills';
+    if(nasdara && !confirmed){
+      setOptionalText('[data-community-activity]','—');
+      setOptionalText('[data-community-participants]','—');
+    }
+    setOptionalText('[data-community-activity-label]',nasdara?'Recorded PvP Kills':'Activity');
+    setOptionalText('[data-community-participants-label]',nasdara?'Distinct Recorded Killers':'Participants');
+    setOptionalText('[data-community-activity-detail]',nasdara?'Non-removed ADM kill records':'Recorded events');
+    setOptionalText('[data-community-participants-detail]',nasdara?'Distinct PSNs across the selected period':'Recorded participants');
+    setOptionalText('[data-community-analytics-title]',String(a.days || analyticsDays)+'-Day Operational View');
+    setOptionalText('[data-community-analytics-evidence]',nasdara && !confirmed?'Nasdara activity totals are unavailable from the current API.':(a.period_start && a.period_end ? 'Rolling period · '+fmtSydney(a.period_start)+' – '+fmtSydney(a.period_end)+' (Sydney time). Daily chart buckets use UTC. Last refreshed '+fmtSydney(payload.checked_at)+'.' : 'Recorded ledger totals · last refreshed '+fmtSydney(payload.checked_at)));
+
     const extra=qs('[data-community-extra-metrics]');
     if(extra){
       const rows=payload.map_key==='chernarus'
         ? [['Discoveries',s.discoveries||0,'Passport discoveries'],['Operations',s.operations_completed||0,'Completed journeys']]
-        : [['Confirmed PvP',s.confirmed_pvp_kills||0,'ADM-confirmed player kills'],['Tracked playtime',`${Number(p.tracked_playtime_hours||0).toLocaleString()}h`,'Server profiles']];
+        : [['Recently Seen Profiles',p.recently_seen_profiles??'—','Last seen within selected period'],['New Profiles',p.new_profiles??'—','First recorded join within selected period'],['Tracked Playtime',`${Number(p.tracked_playtime_hours||0).toLocaleString()}h`,'Lifetime server profile total']];
       extra.innerHTML=rows.map(([label,value,detail])=>`<div class="community-metric"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(detail)}</small></div>`).join('');
     }
     const perfEl=qs('[data-community-performance]');
-    if(perfEl){const avg=perf.average_fps??perf.avg_fps??perf.average??null;const samples=Number(perf.samples||0);perfEl.innerHTML=`<strong>${avg!==null?`${Number(avg).toFixed(1)} FPS`:'Awaiting samples'}</strong><small>${samples} server performance samples in the last 24 hours</small>`;}
+    if(perfEl){const avg=perf.average_fps??perf.avg_fps??perf.average??null;const samples=Number(perf.samples||0);perfEl.innerHTML=perf.available===false?'<strong>FPS telemetry unavailable</strong><small>No supported FPS feed for this server.</small>':`<strong>${avg!==null&&Number.isFinite(Number(avg))?`${Number(avg).toFixed(1)} FPS`:'Awaiting samples'}</strong><small>${samples} server performance samples in the last 24 hours</small>`;}
     const timeline=a.timeline||[]; const max=Math.max(1,...timeline.map(r=>Number(r.activity||0))); const chart=qs('[data-community-chart]');
-    if(chart) chart.innerHTML=timeline.map(r=>`<div class="community-chart-column" title="${esc(r.day)}: ${Number(r.activity||0)} activity"><i class="community-chart-bar" style="height:${Math.max(3,Math.round(Number(r.activity||0)/max*100))}%"></i><small>${esc(String(r.day||'').slice(5))}</small></div>`).join('')||'<p class="community-empty">No activity has been recorded in this period yet.</p>';
+    if(chart) chart.innerHTML=timeline.map(r=>{const n=Math.max(0,Number(r.activity)||0);return `<div class="community-chart-column" tabindex="0" aria-label="${esc(r.day)}: ${n} recorded events" title="${esc(r.day)}: ${n} recorded events"><i class="community-chart-bar" style="height:${Math.round(n/max*100)}%;min-height:${n?3:0}px"></i><small>${esc(String(r.day||'').slice(5))}</small></div>`;}).join('')||'<p class="community-empty">No activity has been recorded in this period yet.</p>';
     const locations=qs('[data-community-locations]');
-    if(locations) locations.innerHTML=(a.top_locations||[]).map((r,i)=>`<div class="community-row"><span>${i+1}</span><strong>${esc(r.name||r.location_key||'Location')}</strong><b>${Number(r.activity||0).toLocaleString()}</b><small>${Number(r.participants||0)} participants</small></div>`).join('')||'<p class="community-empty">Location analytics will appear as activity is recorded.</p>';
+    if(locations && nasdara && a.location_analytics_available!==true) locations.textContent='Location-level activity is unavailable from the current Nasdara ledger. No locations have been inferred.';
+    else if(locations) locations.innerHTML=(a.top_locations||[]).map((r,i)=>`<div class="community-row"><span>${i+1}</span><strong>${esc(r.name||r.location_key||'Location')}</strong><b>${Number(r.activity||0).toLocaleString()}</b><small>${Number(r.participants||0)} participants</small></div>`).join('')||'<p class="community-empty">Location analytics will appear as activity is recorded.</p>';
   };
 
   const isBadlandsEvent = e => Boolean(e?.ongoing) && e?.end_condition === 'badlands_playstation_release';
@@ -214,7 +235,7 @@
     const state=qs('[data-community-push-state]'); if(state) state.textContent=!push.server_enabled?'Railway VAPID keys are not configured yet.':push.subscribed?`Enabled on ${Number(push.devices||0)} browser device(s).`:'Available on this browser after you opt in.';
   };
 
-  const loadOverview = async () => { overview=await request(`${API.overview}?days=14`); renderAnalytics(overview); renderResults(overview.results||[]); renderEvents(overview.events||[]);const id=Number(new URLSearchParams(location.search).get('event'));if(id&&!document.querySelector('[data-event-dialog]')){const e=(overview.events||[]).find(e=>Number(e.id)===id);if(e){showEvent(e);const url=new URL(location);url.searchParams.delete('event');history.replaceState(null,'',url);}} };
+  const loadOverview = async () => { const epoch=++overviewEpoch; const days=analyticsRange?analyticsDays:14; const result=await request(`${API.overview}?days=${days}`); if(epoch!==overviewEpoch)return; overview=result; renderAnalytics(overview); renderResults(overview.results||[]); renderEvents(overview.events||[]);const id=Number(new URLSearchParams(location.search).get('event'));if(id&&!document.querySelector('[data-event-dialog]')){const e=(overview.events||[]).find(e=>Number(e.id)===id);if(e){showEvent(e);const url=new URL(location);url.searchParams.delete('event');history.replaceState(null,'',url);}} };
   const loadAccountEvents = async () => { if(!token()){accountPayload=null;renderMySignups();renderEvents(overview?.events||[]);return;} accountPayload=await request(API.accountEvents,{},true);renderMySignups();renderEvents(overview?.events||[]); };
   const memberEventAction = async (action, runId) => { try{const r=await request(API.accountEventAction,{method:'POST',body:JSON.stringify({action,run_id:runId})},true);setStatus(r.message||'Event registration updated.','success');await Promise.all([loadAccountEvents(),loadOverview()]);}catch(e){setStatus(e.message,'error');} };
 
@@ -1069,6 +1090,12 @@
   qs('[data-community-save-push]')?.addEventListener('click',async()=>{try{const r=await savePreferences();setStatus(r.message||'Preferences updated.','success');await loadPreferences();}catch(e){setStatus(e.message,'error');}});
   qs('[data-community-disable-push]')?.addEventListener('click',async()=>{try{await disablePush();setStatus('Browser notifications disabled.','success');await loadPreferences();}catch(e){setStatus(e.message,'error');}});
   qs('[data-community-refresh]')?.addEventListener('click',()=>refresh(true));
+  analyticsRange?.addEventListener('change',()=>{
+    const days=Number(analyticsRange.value);
+    if(![7,14,30,90].includes(days))return;
+    analyticsDays=days; clearAnalytics('Loading selected date range…');
+    void loadOverview().catch(error=>clearAnalytics(error.message||'Analytics unavailable'));
+  });
 
   const refresh=async(loud=false)=>{
     const entries = [
@@ -1084,10 +1111,10 @@
     else if (loud) setStatus('Community data refreshed.', 'success');
     else setStatus();
   };
-  const activate=({section=''}={})=>{active=true;renderRaidPanel(adminPayload?.raid_damage_automation || null);renderVehicleWipePanel(adminPayload?.vehicle_wipe_maintenance || null);renderAutomationHistory(adminPayload?.automation_execution_history || null);refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(active)loadOverview().catch(()=>{});},60000);if(section==='planner'&&!['staff','owner'].includes(dashboardAccessLevel))setStatus('Staff access is required for Event Planner.','error');};
+  const activate=({section=''}={})=>{active=true;renderRaidPanel(adminPayload?.raid_damage_automation || null);renderVehicleWipePanel(adminPayload?.vehicle_wipe_maintenance || null);renderAutomationHistory(adminPayload?.automation_execution_history || null);refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(active&&document.visibilityState==='visible')loadOverview().catch(()=>setOptionalText('[data-community-analytics-evidence]','Refresh failed · showing the last loaded snapshot.'));},60000);if(section==='planner'&&!['staff','owner'].includes(dashboardAccessLevel))setStatus('Staff access is required for Event Planner.','error');};
   window.addEventListener('wwz:viewchange',(event)=>{if(event.detail?.view==='community')activate(event.detail);else active=false;});
   window.addEventListener('wwz:accesschange',()=>{renderRaidPanel(adminPayload?.raid_damage_automation || null);renderVehicleWipePanel(adminPayload?.vehicle_wipe_maintenance || null);renderAutomationHistory(adminPayload?.automation_execution_history || null);});
-  window.addEventListener('wwz:serverchange',()=>{selectedRunId=null;adminPayload=null;accountPayload=null;overview=null;clearTemplate();renderPlanner({});document.querySelector('[data-event-dialog]')?.remove();renderEvents([]);if(active)refresh();});
+  window.addEventListener('wwz:serverchange',()=>{selectedRunId=null;adminPayload=null;accountPayload=null;overview=null;overviewEpoch++;clearAnalytics();clearTemplate();renderPlanner({});document.querySelector('[data-event-dialog]')?.remove();renderEvents([]);if(active)refresh();});
   window.addEventListener('wwz:authchange',()=>{accountPayload=null;adminPayload=null;clearTemplate();renderPlanner({});document.querySelector('[data-event-dialog]')?.remove();renderEvents(overview?.events||[]);if(active)refresh();});
   window.__wwzCommunityReady=true;
   window.WWZCommunity=Object.freeze({activate,refresh});

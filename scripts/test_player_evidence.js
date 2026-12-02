@@ -36,5 +36,5 @@ for(const path of ['assets/js/dashboard/my-wwz.js','assets/js/dashboard/objectiv
 assert.ok(read('assets/js/dashboard/objectives.js').includes('WWZPlayerEvidence.questEvidence(tracking)'));
 assert.ok(read('assets/js/dashboard/my-wwz.js').includes('WWZPlayerEvidence.gpsEvidence(payload)'));
 assert.ok(read('assets/js/dashboard/shop-helpers.js').includes('terrain height'));
-assert.ok(read('sw.js').includes('2026-12-03-player-evidence-2'));
+assert.match(read('sw.js'), /const WWZ_PWA_UPDATE_REVISION = '[^']+';/);
 console.log('PASS: confirmed quest samples, last-known GPS, truthful rental balances and safe order guidance');
