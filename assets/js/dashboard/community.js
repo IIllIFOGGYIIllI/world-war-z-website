@@ -39,13 +39,50 @@
     events:['Event reminders','Scheduled events, reminders, starts, finishes and published results.'],
     server_status:['Server status','Meaningful online, restarting and offline changes.'],
     tickets:['Ticket replies','Updates to your private support tickets.'],
-    operations:['PvE/PvP rotations','Chernarus expeditions and Livonia hotspot rotations.'],
+    operations:['Server Operations','Updates about supported server-specific operations and rotations.'],
     shop:['Shop and orders','Order, delivery and fulfilment status changes.'],
     admin_health:['Admin health alerts','Admin-only operational warnings, critical conditions and recoveries.'],
   };
   let active = false, refreshTimer = null, overview = null, preferencePayload = null, adminPayload = null, accountPayload = null, selectedRunId = null, calendarView = new URLSearchParams(location.search).get('view')==='list'?'list':'month', calendarCursor = new Date();
 
+  let contextEpoch = 0;
+  const eventFilters = { events: '', results: '' };
   const qs = (sel) => root.querySelector(sel);
+  const captureContext = () => ({ epoch: contextEpoch, scope: selectedScope(), session: token() });
+  const contextMatches = c => c.epoch === contextEpoch && c.scope === selectedScope() && c.session === token();
+  const assertContext = c => { if (!contextMatches(c)) throw new Error('Server or account changed. Reload and try again.'); };
+  const mountEventFilter = (container, kind, selector, title) => {
+    const cards = [...container.querySelectorAll(selector)];
+    if (!cards.length) return;
+    const tools = document.createElement('div');
+    tools.className = 'community-template-card';
+    tools.style.gridColumn = '1 / -1';
+    const label = document.createElement('label');
+    label.textContent = title;
+    const field = document.createElement('input');
+    field.type = 'search';
+    field.placeholder = 'Search by event name or details';
+    field.value = eventFilters[kind];
+    field.autocomplete = 'off';
+    label.append(field);
+    const count = document.createElement('small');
+    count.setAttribute('aria-live', 'polite');
+    tools.append(label, count);
+    container.prepend(tools);
+    const apply = () => {
+      eventFilters[kind] = field.value;
+      const query = field.value.trim().toLowerCase();
+      let visible = 0;
+      cards.forEach(card => {
+        const matches = !query || card.textContent.toLowerCase().includes(query);
+        card.hidden = !matches;
+        if (matches) visible++;
+      });
+      count.textContent = visible + ' of ' + cards.length + ' events' + (visible ? '' : ' · No matches');
+    };
+    field.addEventListener('input', apply);
+    apply();
+  };
   // Each Community tab now has its own HTML document. Absent sibling panels
   // are not an error, and no ghost/hidden copies are injected into the DOM.
   const setOptionalText = (selector, value) => {
@@ -75,10 +112,10 @@
     const session = token();
     if (requireAuth && !session) throw new Error('Sign in with Discord to continue.');
     if (session) headers.Authorization = `Bearer ${session}`;
-    const scope = selectedScope();
+    const context = captureContext();
     const response = await window.WWZHttp.request(url, {cache:'no-store', ...options, headers}, 30_000);
     const payload = await response.json().catch(() => ({}));
-    if(scope !== selectedScope() || session !== token())throw new Error('Server or account changed. Reloading event data.');
+    assertContext(context);
     if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || `Request failed (${response.status}).`);
     return payload;
   };
@@ -96,7 +133,10 @@
   const eventMapUrl=(e)=>{if(e.x==null||e.z==null)return '';const key=e.map_key||overview?.map_key;if(!key)return '';const map=encodeURIComponent(key);return `map-link.html?map=${map}&x=${encodeURIComponent(e.x)}&z=${encodeURIComponent(e.z)}&marker=${encodeURIComponent(e.location_label||e.title||'WWZ Event')}&source=event-calendar${e.zone_id?`&zone=${encodeURIComponent(e.zone_id)}`:""}`;};
   const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
   const startOfWeek=(value)=>{const d=new Date(value);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};
-  const calendarRows=()=>window.WWZRaidWeekends?.mergeEvents?.(['staff','owner'].includes(dashboardAccessLevel)&&adminPayload?adminPayload.runs||[]:overview?.events||[],window.WWZServerContext?.getSelectedServer?.()) || [];
+  const calendarRows=()=>{
+    const rows=['staff','owner'].includes(dashboardAccessLevel)&&adminPayload?adminPayload.runs||[]:overview?.events||[];
+    return window.WWZRaidWeekends?.mergeEvents?.(rows,window.WWZServerContext?.getSelectedServer?.()) || rows;
+  };
   const localInput=(value)=>{const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
   const calendarEventsForDay=(events,day)=>events.filter(e=>{
     if(sameDay(new Date(e.starts_at),day))return true;
@@ -206,19 +246,58 @@
       return `<article class="community-event-card community-event-rich" data-event-id="${Number(e.id)}" data-status="${esc(e.status)}">${img}<div class="community-event-top"><div><span class="community-tag ${esc(e.status)}">${esc(e.lifecycle_state||e.status)}</span><span class="community-tag">${esc(e.map_key||overview?.map_key)}</span>${e.category?`<span class="community-tag community-category">${esc(e.category)}</span>`:''}<h4><button class="secondary-action" data-event-details="${Number(e.id)}" type="button">${esc(e.title)}</button></h4></div><b>${esc(fmtDate(e.starts_at))}</b></div><p>${esc(e.description||'Community event')}</p><div class="community-event-meta"><span>📍 ${esc(e.location_label||'Server-wide')}</span>${e.loadout_label?`<span>🎒 ${esc(e.loadout_label)}</span>`:''}<span>👥 ${esc(signupText)}</span><span>${e.ongoing?esc(eventEnding(e)):`Ends ${esc(fmtDate(e.ends_at))}`}</span></div>${reward?`<div class="community-event-rewards"><strong>Rewards</strong><span>${esc(reward)}</span></div>`:''}${e.setup_text?`<details class="community-event-rules"><summary>Event setup</summary><p>${esc(e.setup_text)}</p></details>`:''}${e.rules_text?`<details class="community-event-rules"><summary>Event rules</summary><p>${esc(e.rules_text)}</p></details>`:''}<div class="community-actions">${mapLink?`<a class="secondary-action compact-action" href="${esc(mapLink)}">View on WWZ Map</a>`:''}${action}</div></article>`;
     }).join('')||'<p class="community-empty">No scheduled community events right now.</p>';
     setOptionalText('[data-community-event-count]',String(events.length));
+    mountEventFilter(el, 'events', '[data-event-id]', 'Find Events');
     renderCalendar(events);
     el.querySelectorAll('[data-event-details]').forEach(b=>b.addEventListener('click',()=>showEvent(events.find(e=>Number(e.id)===Number(b.dataset.eventDetails)))));
     el.querySelectorAll('[data-event-signup]').forEach(btn=>btn.addEventListener('click',()=>memberEventAction('signup',Number(btn.dataset.eventSignup))));
     el.querySelectorAll('[data-event-withdraw]').forEach(btn=>btn.addEventListener('click',()=>memberEventAction('withdraw',Number(btn.dataset.eventWithdraw))));
   };
 
+  const partitionSignups = rows => {
+    const active = [], history = [];
+    for (const row of Array.isArray(rows) ? rows : []) {
+      if (!row || typeof row !== 'object') continue;
+      if (row.status !== 'withdrawn' && ['scheduled','active'].includes(row.run_status)) active.push(row);
+      else history.push(row);
+    }
+    return {active, history};
+  };
+  const displaySignupStatus = value => String(value || 'Not Recorded').replaceAll('_',' ').replace(/\b\w/g, c => c.toUpperCase());
   const renderMySignups = () => {
     const el=qs('[data-community-my-signups]'); if(!el)return;
     if(!token()){el.innerHTML='<p class="community-empty">Sign in with Discord to register for community events.</p>';setOptionalText('[data-community-my-count]','0');return;}
-    const activeRows=(accountPayload?.signups||[]).filter(s=>s.status!=='withdrawn'&&['scheduled','active'].includes(s.run_status));
+    if (!accountPayload) { el.textContent = 'Loading registrations for the selected server…'; setOptionalText('[data-community-my-count]','—'); return; }
+    const {active:activeRows, history:historyRows}=partitionSignups(accountPayload.signups);
     setOptionalText('[data-community-my-count]',String(activeRows.length));
     el.innerHTML=activeRows.map(s=>`<article class="community-template-card"><div class="community-event-top"><strong>${esc(s.title||'Event')}</strong><span class="community-tag ${esc(s.status)}">${esc(String(s.status||'registered').replace('_',' '))}</span></div><small>${esc(fmtDate(s.starts_at))} · ${esc(s.location_label||'Server-wide')}</small><div class="community-actions"><button class="secondary-action compact-action" data-my-withdraw="${Number(s.run_id)}" type="button">Withdraw</button></div></article>`).join('')||'<p class="community-empty">You have no active event registrations.</p>';
     el.querySelectorAll('[data-my-withdraw]').forEach(btn=>btn.addEventListener('click',()=>memberEventAction('withdraw',Number(btn.dataset.myWithdraw))));
+    const historyPanel = document.createElement('details');
+    historyPanel.className = 'community-template-card';
+    historyPanel.style.gridColumn = '1 / -1';
+    const heading = document.createElement('summary');
+    heading.textContent = 'Registration History (' + historyRows.length + ')';
+    const note = document.createElement('small');
+    note.textContent = 'Records returned for this server and account. Registration does not confirm attendance, victory or payment.';
+    historyPanel.append(heading, note);
+    if (!historyRows.length) {
+      const empty = document.createElement('p');
+      empty.className = 'community-empty';
+      empty.textContent = 'No historical registrations returned.';
+      historyPanel.append(empty);
+    }
+    historyRows.slice().sort((a,b)=>(Date.parse(b.starts_at)||0)-(Date.parse(a.starts_at)||0)).forEach(row=>{
+      const card = document.createElement('div');
+      card.className = 'community-history-row';
+      const title = document.createElement('strong');
+      title.textContent = row.title || 'Event';
+      const state = document.createElement('span');
+      state.textContent = 'Registration: ' + displaySignupStatus(row.status) + ' · Event: ' + displaySignupStatus(row.run_status);
+      const when = document.createElement('small');
+      when.textContent = fmtDate(row.starts_at);
+      card.append(title, state, when);
+      historyPanel.append(card);
+    });
+    el.append(historyPanel);
   };
 
   const renderResults = (results=[]) => {
@@ -226,20 +305,42 @@
     setOptionalText('[data-community-result-count]',String(results.length));
     const podium=(rows)=>Array.isArray(rows)&&rows.length?`<div class="wwz-event-podium">${rows.slice(0,3).map((entry,i)=>`<span><b>#${i+1}</b> ${esc(entry.name||'Unknown')} · ${money(entry.score)} pts</span>`).join('')}</div>`:'';
     el.innerHTML=results.map(r=>`<article class="community-result-card"><div class="community-event-top"><strong>${esc(r.title||'Event')}</strong><span class="community-tag completed">result</span></div>${r.winner_name?`<p><b>Winner:</b> ${esc(r.winner_name)}</p>`:''}<p>${esc(r.result_summary||'Results published.')}</p>${r.standings?.teams?.length?`<h5>Top teams</h5>${podium(r.standings.teams)}`:''}${r.standings?.individuals?.length?`<h5>Top survivors</h5>${podium(r.standings.individuals)}`:''}<small>${esc(fmtDate(r.result_published_at||r.ends_at))}</small></article>`).join('')||'<p class="community-empty">No published event results yet.</p>';
+    mountEventFilter(el, 'results', '.community-result-card', 'Find Published Results');
   };
 
   const renderTopics = (push={}) => {
     const list=qs('[data-community-topics]'); if(!list)return;
+    const state=qs('[data-community-push-state]');
+    if (!token() || !preferencePayload) {
+      list.replaceChildren();
+      if (state) state.textContent = token() ? 'Loading notification preferences for the selected server…' : 'Sign in with Discord to manage your notification preferences.';
+      for(const selector of ['[data-community-enable-push]','[data-community-save-push]','[data-community-disable-push]']) {
+        const control=qs(selector); if(control)control.disabled=true;
+      }
+      return;
+    }
+    for(const selector of ['[data-community-enable-push]','[data-community-save-push]','[data-community-disable-push]']) {
+      const control=qs(selector); if(control)control.disabled=false;
+    }
     const enabled=new Set(push.topics||[]); const available=push.available_topics||Object.keys(topicLabels);
     list.innerHTML=available.map(topic=>{const [label,detail]=topicLabels[topic]||[topic,topic];return `<label class="community-topic"><input type="checkbox" data-community-topic="${esc(topic)}" ${enabled.has(topic)?'checked':''}><span><strong>${esc(label)}</strong><small>${esc(detail)}</small></span></label>`;}).join('');
-    const state=qs('[data-community-push-state]'); if(state) state.textContent=!push.server_enabled?'Railway VAPID keys are not configured yet.':push.subscribed?`Enabled on ${Number(push.devices||0)} browser device(s).`:'Available on this browser after you opt in.';
+    if(state) state.textContent=!push.server_enabled?'Web Push is unavailable: Railway VAPID keys are not configured.':push.subscribed?`Account has ${Number(push.devices||0)} registered browser device(s). Current-device delivery is not verified.`:'Available on supported browsers after you opt in.';
   };
 
   const loadOverview = async () => { const epoch=++overviewEpoch; const days=analyticsRange?analyticsDays:14; const result=await request(`${API.overview}?days=${days}`); if(epoch!==overviewEpoch)return; overview=result; renderAnalytics(overview); renderResults(overview.results||[]); renderEvents(overview.events||[]);const id=Number(new URLSearchParams(location.search).get('event'));if(id&&!document.querySelector('[data-event-dialog]')){const e=(overview.events||[]).find(e=>Number(e.id)===id);if(e){showEvent(e);const url=new URL(location);url.searchParams.delete('event');history.replaceState(null,'',url);}} };
   const loadAccountEvents = async () => { if(!token()){accountPayload=null;renderMySignups();renderEvents(overview?.events||[]);return;} accountPayload=await request(API.accountEvents,{},true);renderMySignups();renderEvents(overview?.events||[]); };
-  const memberEventAction = async (action, runId) => { try{const r=await request(API.accountEventAction,{method:'POST',body:JSON.stringify({action,run_id:runId})},true);setStatus(r.message||'Event registration updated.','success');await Promise.all([loadAccountEvents(),loadOverview()]);}catch(e){setStatus(e.message,'error');} };
+  const memberEventAction = async (action, runId) => {
+    const context = captureContext();
+    try {
+      const r=await request(API.accountEventAction,{method:'POST',body:JSON.stringify({action,run_id:runId})},true);
+      setStatus(r.message||'Event registration updated.','success');
+    } catch(e) { if(contextMatches(context))setStatus(e.message,'error'); return false; }
+    const refreshResults=await Promise.allSettled([loadAccountEvents(),loadOverview()]);
+    if(contextMatches(context)&&refreshResults.some(r=>r.status==='rejected'))setStatus('Registration saved; refresh the event data to see the latest state.','error');
+    return contextMatches(context);
+  };
 
-  const loadPreferences = async () => { if(!token()){renderTopics({server_enabled:false,available_topics:Object.keys(topicLabels)});return;} preferencePayload=await request(API.preferences,{},true);renderTopics(preferencePayload.push||{}); };
+  const loadPreferences = async () => { if(!token()){preferencePayload=null;renderTopics();return;} preferencePayload=await request(API.preferences,{},true);renderTopics(preferencePayload.push||{}); };
   const loadAdmin = async () => {
     if(!['staff','owner'].includes(dashboardAccessLevel)||!token()) return;
     adminPayload=await request(API.admin,{},true);renderPlanner(adminPayload);
@@ -263,7 +364,7 @@
 
   const urlBase64ToUint8Array = (base64String) => {const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const rawData=atob(base64);return Uint8Array.from([...rawData].map(c=>c.charCodeAt(0)));};
   const selectedTopics = () => [...root.querySelectorAll('[data-community-topic]:checked')].map(el=>el.dataset.communityTopic);
-  const ensurePushSubscription = async () => {if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('This browser does not support Web Push.');if(!preferencePayload?.push?.server_enabled)throw new Error('Web Push is waiting for Railway VAPID configuration.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Browser notification permission was not granted.');const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(preferencePayload.push.public_key)});await request(API.preferencesAction,{method:'POST',body:JSON.stringify({action:'subscribe',subscription:subscription.toJSON(),topics:selectedTopics()})},true);};
+  const ensurePushSubscription = async () => {if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))throw new Error('This browser does not support Web Push.');if(!preferencePayload?.push?.server_enabled)throw new Error('Web Push is waiting for Railway VAPID configuration.');const context=captureContext();const topics=selectedTopics();const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Browser notification permission was not granted.');const registration=await navigator.serviceWorker.ready;assertContext(context);let subscription=await registration.pushManager.getSubscription();assertContext(context);if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(preferencePayload.push.public_key)});assertContext(context);await request(API.preferencesAction,{method:'POST',body:JSON.stringify({action:'subscribe',subscription:subscription.toJSON(),topics})},true);};
   const savePreferences = async () => request(API.preferencesAction,{method:'POST',body:JSON.stringify({action:'preferences',topics:selectedTopics()})},true);
   const disablePush = async () => {let endpoint='';if('serviceWorker'in navigator){const registration=await navigator.serviceWorker.ready;const sub=await registration.pushManager?.getSubscription();if(sub){endpoint=sub.endpoint;await sub.unsubscribe();}}await request(API.preferencesAction,{method:'POST',body:JSON.stringify({action:'unsubscribe',endpoint})},true);};
 
@@ -1063,7 +1164,7 @@
     const d=showDialog(title,body);
     d.classList.add('community-event-detail-modal');
     d.querySelector('[data-dialog-edit]')?.addEventListener('click',()=>{d.close();editRun(e.id);});
-    d.querySelector('[data-dialog-register]')?.addEventListener('click',async()=>{try{await memberEventAction('signup',e.id);d.close();}catch(error){setStatus(error.message,'error');}});
+    d.querySelector('[data-dialog-register]')?.addEventListener('click',async()=>{const button=d.querySelector('[data-dialog-register]');button.disabled=true;try{if(await memberEventAction('signup',e.id))d.close();}finally{button.disabled=false;}});
   };
   const editRun=(id,copy=false)=>{
     if(!plannerForm && openSeparatePlanner({runId:id,copy})) return;
@@ -1114,8 +1215,17 @@
   const activate=({section=''}={})=>{active=true;renderRaidPanel(adminPayload?.raid_damage_automation || null);renderVehicleWipePanel(adminPayload?.vehicle_wipe_maintenance || null);renderAutomationHistory(adminPayload?.automation_execution_history || null);refresh();clearInterval(refreshTimer);refreshTimer=setInterval(()=>{if(active&&document.visibilityState==='visible')loadOverview().catch(()=>setOptionalText('[data-community-analytics-evidence]','Refresh failed · showing the last loaded snapshot.'));},60000);if(section==='planner'&&!['staff','owner'].includes(dashboardAccessLevel))setStatus('Staff access is required for Event Planner.','error');};
   window.addEventListener('wwz:viewchange',(event)=>{if(event.detail?.view==='community')activate(event.detail);else active=false;});
   window.addEventListener('wwz:accesschange',()=>{renderRaidPanel(adminPayload?.raid_damage_automation || null);renderVehicleWipePanel(adminPayload?.vehicle_wipe_maintenance || null);renderAutomationHistory(adminPayload?.automation_execution_history || null);});
-  window.addEventListener('wwz:serverchange',()=>{selectedRunId=null;adminPayload=null;accountPayload=null;overview=null;overviewEpoch++;clearAnalytics();clearTemplate();renderPlanner({});document.querySelector('[data-event-dialog]')?.remove();renderEvents([]);if(active)refresh();});
-  window.addEventListener('wwz:authchange',()=>{accountPayload=null;adminPayload=null;clearTemplate();renderPlanner({});document.querySelector('[data-event-dialog]')?.remove();renderEvents(overview?.events||[]);if(active)refresh();});
+  const resetCommunityContext = () => {
+    contextEpoch++; overviewEpoch++;
+    selectedRunId=null; adminPayload=null; accountPayload=null; preferencePayload=null; overview=null;
+    eventFilters.events=''; eventFilters.results='';
+    setStatus(); clearAnalytics(); clearTemplate(); renderPlanner({});
+    document.querySelector('[data-event-dialog]')?.remove();
+    renderMySignups(); renderTopics(); renderResults([]); renderEvents([]);
+    if(active)refresh();
+  };
+  window.addEventListener('wwz:serverchange',resetCommunityContext);
+  window.addEventListener('wwz:authchange',resetCommunityContext);
   window.__wwzCommunityReady=true;
   window.WWZCommunity=Object.freeze({activate,refresh});
 })();
