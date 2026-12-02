@@ -27,7 +27,7 @@ assert.equal(ev.orderEvidence({status:'refunded',delivery:{status:'active'}}).la
 assert.equal(ev.orderEvidence({delivery:{status:'verification'}}).label,'Spawn verification');
 assert.equal(ev.orderEvidence({delivery_type:'event',delivery:{status:'active'}}).label,'Rental active');
 for(const path of ['dashboard.html','shop.html']){
-const html=read(path);assert.ok(html.includes('assets/js/core/player-evidence.js?v=1.0.0'));assert.ok(html.includes('assets/css/components/player-evidence.css?v=1.0.0'));
+const html=read(path);assert.ok(html.includes('assets/js/core/player-evidence.js?v=1.22.93'));assert.ok(html.includes('assets/css/components/player-evidence.css?v=1.22.93'));
 }
 for(const path of ['assets/js/dashboard/shop.js','assets/js/pages/shop.js']){
 const js=read(path);assert.ok(js.includes('WWZPlayerEvidence.rentalEvidence(order)'));assert.ok(js.includes('WWZPlayerEvidence.orderEvidence(order)'));new vm.Script(js);
@@ -36,5 +36,5 @@ for(const path of ['assets/js/dashboard/my-wwz.js','assets/js/dashboard/objectiv
 assert.ok(read('assets/js/dashboard/objectives.js').includes('WWZPlayerEvidence.questEvidence(tracking)'));
 assert.ok(read('assets/js/dashboard/my-wwz.js').includes('WWZPlayerEvidence.gpsEvidence(payload)'));
 assert.ok(read('assets/js/dashboard/shop-helpers.js').includes('terrain height'));
-assert.ok(read('sw.js').includes('2026-12-03-player-evidence-1'));
+assert.ok(read('sw.js').includes('2026-12-03-player-evidence-2'));
 console.log('PASS: confirmed quest samples, last-known GPS, truthful rental balances and safe order guidance');
