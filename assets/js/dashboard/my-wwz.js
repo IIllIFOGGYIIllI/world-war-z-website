@@ -226,6 +226,7 @@
             <div class="wwz-gps-stat"><span>Latest observation</span><strong data-my-gps-latest>—</strong></div>
             <div class="wwz-gps-stat"><span>Interrupted legs</span><strong data-my-gps-interruptions>—</strong></div>
           </div>
+          <div class="wwz-player-evidence" data-my-gps-evidence role="status" aria-live="polite"><strong>Last-Known Position</strong><small data-my-gps-age>Awaiting recorded route</small><small data-my-gps-coordinates>—</small><small>Historical snapshot only — not a live position.</small></div>
           <div class="wwz-v32-route-legend" role="note" aria-label="Route colours and markers">
             <span><i aria-hidden="true"></i>Recorded route</span>
             <span><i class="replay" aria-hidden="true"></i>Timeline replay</span>
@@ -540,6 +541,9 @@
     const state = root.querySelector('[data-my-gps-state]');
     const refreshButton = root.querySelector('[data-my-gps-refresh]');
     if (state) state.textContent = 'Loading recorded route…';
+    const age = root.querySelector('[data-my-gps-age]'); const coords = root.querySelector('[data-my-gps-coordinates]');
+    if (age) age.textContent = 'Checking recorded position…';
+    if (coords) coords.textContent = '—';
     if (refreshButton) refreshButton.disabled = true;
     try {
       const payload = await requestJson(API.gps + '?days=' + encodeURIComponent(days), { auth: true });
@@ -553,6 +557,9 @@
       root.querySelector('[data-my-gps-latest]').textContent = payload.last_observed_at
         ? new Date(payload.last_observed_at).toLocaleString('en-AU', { dateStyle: 'short', timeStyle: 'short' })
         : 'Not recorded';
+      const evidence = window.WWZPlayerEvidence.gpsEvidence(payload);
+      if (age) age.textContent = evidence.age;
+      if (coords) coords.textContent = evidence.coordinates;
       const map = root.querySelector('[data-my-gps-map]');
       if (gpsMapController?.destroy) gpsMapController.destroy();
       gpsMapController = null;
@@ -581,6 +588,8 @@
       if (requestId !== gpsRequestId) return;
       gpsHistoryKey = '';
       if (state) state.textContent = error?.message || 'GPS history is temporarily unavailable.';
+      if (age) age.textContent = 'Latest reading could not be refreshed';
+      if (coords) coords.textContent = 'Coordinates not verified for this refresh';
     } finally {
       if (requestId === gpsRequestId && refreshButton) refreshButton.disabled = false;
     }

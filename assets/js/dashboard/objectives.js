@@ -143,6 +143,13 @@
             (Number.isFinite(Number(tracking.samples_inside))
               ? ` ${Number(tracking.samples_inside).toLocaleString()} in-area readings.` : '');
           copy.append(trackingInfo);
+          const evidence = window.WWZPlayerEvidence.questEvidence(tracking);
+          if (evidence.length) {
+            const ledger = document.createElement('div'); ledger.className = 'wwz-player-evidence';
+            const summary = document.createElement('strong'); summary.textContent = 'Verified Tracking Evidence'; ledger.append(summary);
+            evidence.forEach(text => { const line = document.createElement('small'); line.textContent = text; ledger.append(line); });
+            copy.append(ledger);
+          }
         }
         copy.append(track);
         const progress = document.createElement('span'); progress.textContent = `${objectiveValue(objective, 'progress')} / ${objectiveValue(objective, 'target')}`;

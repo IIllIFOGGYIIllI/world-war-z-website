@@ -609,21 +609,19 @@ const appendDashboardRestartBanner = (card, order) => {
 };
 const appendDashboardRentalProgress = (card, order) => {
   if (order?.delivery_type !== 'event') return;
-  const purchased = Math.max(1, Number(order?.delivery?.purchased_restarts ?? order.event_restarts ?? 1));
-  const remaining = Math.max(0, Number(order?.delivery?.remaining_restarts ??
-    (String(order?.status).toLowerCase() === 'fulfilled' ? 0 : purchased)));
-  const used = Math.min(purchased, Math.max(0, purchased - remaining));
+  const { purchased, remaining, used, percent } = window.WWZPlayerEvidence.rentalEvidence(order);
   const status = dashboardOrderDeliveryState(order);
   const block = document.createElement('div'); block.className = 'shop-rental-progress';
   const head = document.createElement('div');
   const strong = document.createElement('strong');
-  strong.textContent = `${remaining.toLocaleString()} restart${remaining === 1 ? '' : 's'} remaining`;
+  strong.textContent = remaining === null ? 'Remaining credits unconfirmed' : `${remaining.toLocaleString()} restart${remaining === 1 ? '' : 's'} remaining`;
   const span = document.createElement('span');
-  span.textContent = `${used.toLocaleString()} used · ${purchased.toLocaleString()} purchased`;
+  span.textContent = remaining === null ? (purchased === null ? 'Purchased term unavailable' : `${purchased.toLocaleString()} purchased · awaiting recorded balance`) : `${used.toLocaleString()} used · ${purchased.toLocaleString()} purchased`;
   head.append(strong, span);
   const meter = document.createElement('div');
   const fill = document.createElement('i');
-  fill.style.width = `${purchased ? Math.min(100, (used / purchased) * 100) : 0}%`;
+  fill.style.width = `${percent ?? 0}%`;
+  meter.hidden = percent === null;
   meter.append(fill);
   const note = document.createElement('small');
   note.className = 'rental-progress-note';
@@ -667,6 +665,11 @@ const renderMemberShopOrders = (orders) => {
     const heading=document.createElement('div'); heading.className='shop-order-card-heading'; const copy=document.createElement('div'); const kicker=document.createElement('small'); kicker.className='shop-order-kicker'; kicker.textContent=`${isEvent?'Vehicle / event rental':'Automatic item delivery'} · Order #${order.order_id}`; const title=document.createElement('strong'); title.textContent=order.item?.name||'Shop order'; const sub=document.createElement('span'); sub.textContent=isEvent?`${Number(order.event_restarts||1).toLocaleString()} restart(s) purchased`:`${Number(order.quantity||1).toLocaleString()} × ${order.item?.name||'item'}`; copy.append(kicker,title,sub); const status=document.createElement('span'); status.className=`shop-order-status ${dashboardOrderClass(order)}`; status.textContent=dashboardOrderDisplayStatus(order); heading.append(copy,status); card.append(heading);
     const facts=document.createElement('div'); facts.className='shop-order-facts'; [[isEvent?'Rental term':'Quantity',isEvent?`${Number(order.event_restarts||1).toLocaleString()} restarts`:Number(order.quantity||1).toLocaleString()],['Total paid',formatMoney(order.total_price)],['Paid from',String(order.payment_method||'cash').toLowerCase()==='bank'?'Protected Bank':'Cash / Wallet'],['Ordered',formatAccountDate(order.created_at)],['Delivery',dashboardOrderDisplayStatus(order)]].forEach(([label,value])=>{ const block=document.createElement('div'); const small=document.createElement('span'); small.textContent=label; const strong=document.createElement('strong'); strong.textContent=value; block.append(small,strong); facts.append(block); }); card.append(facts);
     appendDashboardOrderProgress(card,order); appendDashboardRestartBanner(card,order); appendDashboardRentalProgress(card,order);
+    const evidence = window.WWZPlayerEvidence.orderEvidence(order);
+    const evidenceBlock = document.createElement('div'); evidenceBlock.className = 'wwz-player-evidence'; evidenceBlock.dataset.tone = evidence.tone;
+    const evidenceTitle = document.createElement('strong'); evidenceTitle.textContent = evidence.label;
+    const evidenceDetail = document.createElement('small'); evidenceDetail.textContent = evidence.detail;
+    evidenceBlock.append(evidenceTitle,evidenceDetail); card.append(evidenceBlock);
     const coords=dashboardOrderCoordinates(order); if(coords){ const location=document.createElement('div'); location.className='shop-order-location'; const div=document.createElement('div'); const label=document.createElement('span'); label.textContent=order.delivery?.location?.name||'Delivery coordinates'; const strong=document.createElement('strong'); strong.textContent=coords; div.append(label,strong); const button=document.createElement('button'); button.type='button'; button.className='secondary-action compact-action'; button.textContent='Copy coordinates'; button.addEventListener('click',async()=>{ try{await navigator.clipboard.writeText(coords);button.textContent='Copied';}catch{button.textContent='Copy failed';}window.setTimeout(()=>button.textContent='Copy coordinates',1200);}); location.append(div,button); card.append(location); }
     if(order.buyer_note){ const note=document.createElement('div'); note.className='shop-order-note'; note.textContent=`Your note · ${order.buyer_note}`; card.append(note); }
     if(order.fulfilment_note){ const note=document.createElement('div'); note.className='shop-order-note update'; note.textContent=`Order update · ${order.fulfilment_note}`; card.append(note); }

@@ -1,0 +1,10 @@
+/* Evidence cards are read-only and work in both member storefronts and the dashboard. */
+.wwz-player-evidence{display:grid;gap:5px;min-width:0;padding:12px 13px;margin-block:8px;border:1px solid rgba(238,232,222,.13);border-inline-start:3px solid rgba(170,185,195,.55);border-radius:9px;background:rgba(255,255,255,.035)}
+.wwz-player-evidence strong{font-size:.84rem;color:inherit;line-height:1.4;overflow-wrap:anywhere}
+.wwz-player-evidence small{display:block;font-size:.76rem;line-height:1.5;color:inherit;opacity:.86;overflow-wrap:anywhere}
+.wwz-player-evidence[data-tone="attention"]{border-inline-start-color:#e6a35d}
+.wwz-player-evidence[data-tone="waiting"]{border-inline-start-color:#a4b7d1}
+.wwz-player-evidence[data-tone="ready"]{border-inline-start-color:#8dc6a7}
+.quest-objective-copy .wwz-player-evidence{width:100%;box-sizing:border-box}
+.shop-rental-progress [hidden],.member-rental-meter[hidden]{display:none!important}
+@media(max-width:620px){.wwz-player-evidence{padding:10px;gap:6px}.wwz-player-evidence small{font-size:.8rem}.quest-objective-copy .wwz-player-evidence{max-width:100%}}

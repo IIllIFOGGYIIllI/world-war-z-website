@@ -922,30 +922,20 @@ const appendRestartBanner = (card, order) => {
 };
 const appendRentalProgress = (card, order) => {
   if (order?.delivery_type !== 'event') return;
-  const purchased = Math.max(1, Number(order?.delivery?.purchased_restarts ?? order.event_restarts ?? 1));
-  const remaining = Math.max(0, Number(order?.delivery?.remaining_restarts ?? (String(order?.status).toLowerCase() === 'fulfilled' ? 0 : purchased)));
-  const used = Math.min(purchased, Math.max(0, purchased - remaining));
-  const percentage = purchased ? Math.min(100, Math.max(0, (used / purchased) * 100)) : 0;
+  const { purchased, remaining, used, percent: percentage } = window.WWZPlayerEvidence.rentalEvidence(order);
   const block = document.createElement('div'); block.className = 'member-rental-progress';
   const head = document.createElement('div');
-  const title = document.createElement('strong'); title.textContent = `${remaining.toLocaleString()} restart${remaining === 1 ? '' : 's'} remaining`;
-  const stats = document.createElement('span'); stats.textContent = `${used.toLocaleString()} used · ${purchased.toLocaleString()} purchased`;
+  const title = document.createElement('strong'); title.textContent = remaining === null ? 'Remaining credits unconfirmed' : `${remaining.toLocaleString()} restart${remaining === 1 ? '' : 's'} remaining`;
+  const stats = document.createElement('span'); stats.textContent = remaining === null ? (purchased === null ? 'Purchased term unavailable' : `${purchased.toLocaleString()} purchased · awaiting recorded balance`) : `${used.toLocaleString()} used · ${purchased.toLocaleString()} purchased`;
   head.append(title, stats);
-  const meter = document.createElement('div'); meter.className = 'member-rental-meter'; const fill = document.createElement('i'); fill.style.width = `${percentage}%`; meter.append(fill);
+  const meter = document.createElement('div'); meter.className = 'member-rental-meter'; const fill = document.createElement('i'); fill.style.width = `${percentage ?? 0}%`; meter.hidden = percentage === null; meter.append(fill);
   block.append(head, meter); card.append(block);
 };
 const appendOrderNextAction = (card, order) => {
   const status = String(order?.status || '').toLowerCase();
   const deliveryState = orderDeliveryState(order);
-  let label = 'Order received';
-  let detail = 'Railway is preparing the order for automatic delivery.';
-  if (deliveryState === 'restart_pending') { label = 'Next step · DayZ restart'; detail = 'The order is prepared and waiting for the next observed server restart.'; }
-  else if (deliveryState === 'active' && order?.delivery_type === 'event') { label = 'Rental active'; detail = 'This vehicle/event rental remains active for the purchased restart term.'; }
-  else if (status === 'fulfilled') { label = 'Order complete'; detail = 'The tracked delivery has completed successfully.'; }
-  else if (['refunded', 'cancelled'].includes(status)) { label = 'Order closed'; detail = 'This order is closed and no further delivery action is required.'; }
-  else if (status === 'failed' || deliveryState === 'failed') { label = 'Needs Admin review'; detail = 'Automatic delivery reported a failure and the order is waiting for review.'; }
-  else if (status === 'processing') { label = 'Delivery in progress'; detail = 'Railway is actively processing the order through the protected delivery queue.'; }
-  const block = document.createElement('div'); block.className = `member-order-next-step${status === 'failed' || deliveryState === 'failed' ? ' needs-attention' : ''}`;
+  const {label,detail,tone} = window.WWZPlayerEvidence.orderEvidence(order);
+  const block = document.createElement('div'); block.className = `member-order-next-step${tone === 'attention' ? ' needs-attention' : ''}`;
   const strong = document.createElement('strong'); strong.textContent = label;
   const small = document.createElement('small'); small.textContent = detail;
   block.append(strong, small); card.append(block);

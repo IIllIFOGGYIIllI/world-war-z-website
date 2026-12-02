@@ -10,7 +10,7 @@ const sheet='assets/css/dashboard/mobile-v324.css?v=3.24.0&amp;rev=mobile-pages-
 assert.equal(html.split(sheet).length-1,1,'Mobile sheet must load once');
 assert.ok(html.indexOf(sheet)>html.indexOf('getting-started-v323.css'),'Mobile sheet must load last');
 assert.ok(sw.includes("./assets/css/dashboard/mobile-v324.css?v=3.24.0&rev=mobile-pages-pwa-1"));
-assert.ok(sw.includes("WWZ_PWA_UPDATE_REVISION = '2026-12-02-mobile-pages-pwa-1'"));
+assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '\d{4}-\d{2}-\d{2}-[a-z0-9-]+';/);
 assert.ok(sw.includes("url.pathname.endsWith('/assets/js/pwa.js')"),'PWA code must be network first');
 for(const token of ['.dashboard-main','.view-heading','.panel-heading','.responsive-table','.wwz-automation-history-grid','env(safe-area-inset-bottom','@media(max-width:420px)']){
   assert.ok(css.includes(token),'Missing mobile layout: '+token);

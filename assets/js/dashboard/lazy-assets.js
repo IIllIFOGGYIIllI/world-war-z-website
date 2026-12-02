@@ -231,7 +231,7 @@
 
   const ensureShopHelpers = () => loadAfterDashboardRuntime(() => loadScriptOnce(
     'shop-helpers',
-    'assets/js/dashboard/shop-helpers.js?v=1.54.2&rev=shop-classname-admin-1',
+    'assets/js/dashboard/shop-helpers.js?v=1.54.2&rev=shop-classname-admin-1&playerevidence=1',
     () => window.__wwzShopHelpersReady === true
   ));
 
@@ -243,7 +243,7 @@
 
   const ensureShopController = () => Promise.all([ensureShopHelpers(), ensureCheckoutIdempotency()]).then(() => loadScriptOnce(
     'shop-controller',
-    'assets/js/dashboard/shop.js?v=2.1.1&rev=phase2-reliability-1&portfolio=1&copy=plain-1',
+    'assets/js/dashboard/shop.js?v=2.1.1&rev=phase2-reliability-1&portfolio=1&copy=plain-1&playerevidence=1',
     () => window.__wwzShopControllerReady === true
   ));
 
@@ -352,7 +352,7 @@
 
   const ensureObjectives = () => ensureObjectivesStyles().then(() => loadAfterDashboardRuntime(() => loadScriptOnce(
     'objectives',
-    'assets/js/dashboard/objectives.js?v=1.37.2&rev=nasdara-scoped-objectives-1&tracking=1',
+    'assets/js/dashboard/objectives.js?v=1.37.2&rev=nasdara-scoped-objectives-1&tracking=1&playerevidence=1',
     () => window.__wwzObjectivesReady === true
   )));
 
