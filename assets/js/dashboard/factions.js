@@ -112,6 +112,18 @@
   let adminPayload = null;
   let activeFactionId = null;
   let loading = false;
+  let scopeEpoch = 0;
+  const selectedKey = () => String(window.WWZServerContext?.getSelectedServer?.()?.key || '');
+  const recruiting = faction => faction.status === 'active' && faction.applications_open && Number(faction.member_count) < Number(faction.member_limit);
+  const search = q('[data-faction-filter-search]'), recruitment = q('[data-faction-filter-status]'), sort = q('[data-faction-filter-sort]');
+  const invalidateScope = () => {
+    scopeEpoch++; loading=false; memberPayload=null; adminPayload=null; activeFactionId=null;
+    if(content)content.hidden=true;
+    if(guest)guest.hidden=false;
+    clear(directory);clear(adminList);clear(governanceRoster);clear(governanceRecruitmentList);clear(governanceHistory);clear(inviteInbox);clear(applicationInbox);clear(adminApplications);clear(adminRenames);clear(adminCreations);
+    for(const dialog of [requestDialog,editorDialog,membersDialog])if(dialog?.open)closeDialog(dialog);
+    refreshButton?.removeAttribute('disabled');
+  };
 
   const openDialog = (dialog) => {
     if (typeof dialog?.showModal === 'function') dialog.showModal();
@@ -382,7 +394,7 @@
     subtitle.textContent = faction.motto || (faction.leader?.psn_id ? `Led by ${faction.leader.psn_id}` : 'Leader not assigned');
     titleWrap.append(title, subtitle); heading.append(mark, titleWrap);
     const state = faction.status === 'suspended' ? pill('Suspended', 'danger')
-      : faction.applications_open ? pill('Recruiting', 'active') : pill('Active', 'neutral');
+      : Number(faction.member_count)>=Number(faction.member_limit) ? pill('Full', 'neutral') : recruiting(faction) ? pill('Recruiting', 'active') : pill('Recruitment Closed', 'neutral');
     header.append(heading, state);
 
     if (faction.description) {
@@ -397,7 +409,9 @@
       metaCell('Officers', faction.officer_count || 0),
       metaCell('Claimed flags', faction.stats?.flag_claims || 0),
       metaCell('Bounty claims', faction.stats?.bounty_claims || 0),
-      metaCell('Contracts', faction.stats?.completed_contracts || 0)
+      metaCell('Contracts', faction.stats?.completed_contracts || 0),
+      metaCell('Seen in Last 7 Days', faction.stats?.recently_seen_7d == null ? 'Unavailable' : `${faction.stats.recently_seen_7d}/${faction.member_count}`),
+      metaCell('Tracked Profiles', faction.stats?.tracked_profiles ?? 'Unavailable')
     );
     card.append(meta);
 
@@ -419,7 +433,7 @@
     if (inviteUrl) footer.append(externalLink('Discord', inviteUrl));
     const myFaction = memberPayload?.my_faction;
     const pending = (memberPayload?.my_applications || []).some((item) => item.status === 'pending');
-    if (!myFaction && faction.status === 'active' && faction.applications_open) {
+    if (!myFaction && recruiting(faction)) {
       footer.append(button(pending ? 'Application Pending' : 'Apply', pending ? null : () => applyToFaction(faction),
         pending ? 'secondary-action compact-action' : 'primary-action compact-action'));
     } else if (myFaction?.faction_id === faction.faction_id) {
@@ -431,13 +445,23 @@
 
   const renderDirectory = () => {
     const factions = Array.isArray(memberPayload?.factions) ? memberPayload.factions : [];
-    clear(directory); factions.forEach((faction) => directory?.append(buildFactionCard(faction)));
-    if (empty) empty.hidden = factions.length !== 0;
+    const query=String(search?.value||'').trim().toLowerCase();
+    const mode=recruitment?.value||'all', order=sort?.value||'name';
+    const visible=factions.filter(faction=>{
+      const haystack=[faction.name,faction.description,faction.motto,faction.leader?.psn_id].join(' ').toLowerCase();
+      return (!query||haystack.includes(query)) && (mode==='all'||(mode==='recruiting'&&recruiting(faction))||(mode==='full'&&faction.status==='active'&&Number(faction.member_count)>=Number(faction.member_limit))||(mode==='closed'&&faction.status==='active'&&!faction.applications_open)||(mode==='suspended'&&faction.status==='suspended'));
+    }).sort((a,b)=>{
+      const score=x=>order==='activity'?Number(x.stats?.recently_seen_7d??-1):order==='members'?Number(x.member_count||0):order==='flags'?Number(x.stats?.flag_claims||0):0;
+      return score(b)-score(a)||String(a.name).localeCompare(String(b.name));
+    });
+    clear(directory); visible.forEach((faction) => directory?.append(buildFactionCard(faction)));
+    if (empty){empty.hidden=visible.length!==0;empty.textContent=factions.length?'No factions match these filters.':'No factions have been created yet.';}
+    const results=q('[data-faction-filter-results]');if(results)results.textContent=`${visible.length} of ${factions.length} factions`;
 
     const totals = {
       members: factions.reduce((sum, faction) => sum + Number(faction.member_count || 0), 0),
       officers: factions.reduce((sum, faction) => sum + Number(faction.officer_count || 0), 0),
-      open: factions.filter((faction) => faction.status === 'active' && faction.applications_open).length,
+      open: factions.filter(recruiting).length,
       flags: factions.reduce((sum, faction) => sum + Number(faction.stats?.flag_claims || 0), 0),
       suspended: factions.filter((faction) => faction.status === 'suspended').length
     };
@@ -945,11 +969,17 @@
       memberPayload = null; adminPayload = null;
       if (guest) guest.hidden = false; if (content) content.hidden = true; return;
     }
+    const key=selectedKey(), epoch=++scopeEpoch;
+    if(!key){invalidateScope();return;}
+    const current=()=>epoch===scopeEpoch && key===selectedKey() && sessionToken===token();
     loading = true; refreshButton?.setAttribute('disabled', '');
     try {
       // Member and Admin permissions are independent for the selected server.
       // Never hide the member's factions because a protected Admin read fails.
-      memberPayload = await apiJson(ACCOUNT_URL);
+      const response = await apiJson(ACCOUNT_URL);
+      if(!current())return;
+      if(response.server_key!==key)throw new Error('Faction response does not match selected server.');
+      memberPayload=response;
       adminPayload = null;
       if (guest) guest.hidden = true;
       if (content) content.hidden = false;
@@ -957,17 +987,22 @@
       renderMyFaction(); renderFactionRegistration(); renderInbox(); renderGovernance(); renderDirectory();
       if (isStaff()) {
         try {
-          adminPayload = await apiJson(ADMIN_URL);
+          const response=await apiJson(ADMIN_URL);
+          if(!current()||!isStaff())return;
+          if(response.server_key!==key)throw new Error('Faction administration response does not match selected server.');
+          adminPayload=response;
           showMessage(adminMessage, '');
         } catch (adminError) {
+          if(!current())return;
           // The API remains authoritative. An Admin denial only disables the
           // privileged panel for this server; the public/member data stays up.
           adminPayload = null;
           showMessage(adminMessage, adminError.message || 'Faction administration is unavailable on this server.', 'error');
         }
       }
-      renderAdmin();
+      if(current())renderAdmin();
     } catch (error) {
+      if(!current())return;
       memberPayload = null;
       adminPayload = null;
       if (guest) guest.hidden = false;
@@ -976,7 +1011,7 @@
         errorBox.textContent = error.message || 'Faction information is unavailable on this selected server.';
         errorBox.hidden = false;
       }
-    } finally { loading = false; refreshButton?.removeAttribute('disabled'); }
+    } finally { if(current()){loading = false; refreshButton?.removeAttribute('disabled');} }
   };
 
   treasuryDepositButton?.addEventListener('click', async () => {
@@ -1032,6 +1067,9 @@
     }
   });
 
+  search?.addEventListener('input',renderDirectory);
+  recruitment?.addEventListener('change',renderDirectory);
+  sort?.addEventListener('change',renderDirectory);
   refreshButton?.addEventListener('click', () => loadAll({ forceAdmin: isStaff() }));
   adminRefreshButton?.addEventListener('click', () => loadAll({ forceAdmin: true }));
   requestCreationButton?.addEventListener('click', openFactionRequestDialog);
@@ -1053,15 +1091,15 @@
     if (event.detail?.view === 'factions') loadAll({ forceAdmin: event.detail?.section === 'administration' });
   });
   window.addEventListener('wwz:authchange', () => {
-    memberPayload = null; adminPayload = null; activeFactionId = null;
+    invalidateScope();
     if (panel.classList.contains('active')) loadAll({ forceAdmin: isStaff() });
   });
   window.addEventListener('wwz:accesschange', () => {
-    adminPayload = null;
+    invalidateScope();
     if (panel.classList.contains('active')) loadAll({ forceAdmin: isStaff() });
   });
   window.addEventListener('wwz:serverchange', () => {
-    memberPayload = null; adminPayload = null; activeFactionId = null;
+    invalidateScope();
     if (panel.classList.contains('active')) loadAll({ forceAdmin: isStaff() });
   });
 

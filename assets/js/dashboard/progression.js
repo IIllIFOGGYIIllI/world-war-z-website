@@ -34,6 +34,16 @@
   let adminData = null;
   let requestInProgress = false;
   let memberPayload = null;
+  let memberEpoch=0, adminEpoch=0;
+  const serverKey=()=>String(window.WWZServerContext?.getSelectedServer?.()?.key||'');
+  const badgeFilter=panel.querySelector('[data-progression-badge-filter]');
+  const invalidate=()=>{
+    memberEpoch++;adminEpoch++;
+    memberLoaded=false;adminLoaded=false;memberPayload=null;adminData=null;
+    content?.setAttribute('hidden','');adminPanel?.setAttribute('hidden','');guest?.removeAttribute('hidden');
+    for(const node of [leaderboard,historyList,badgeGrid,prestigeHistory])node?.replaceChildren();
+    resetProfileProgression();
+  };
 
   const token = () => storageGet(AUTH_SESSION_KEY);
   const setTextLocal = (selector, value) => {
@@ -86,7 +96,7 @@
     leaderboard.replaceChildren();
     const safeRows = Array.isArray(rows) ? rows : [];
     if (leaderboardEmpty) leaderboardEmpty.hidden = safeRows.length !== 0;
-    const titleMap = { overall: 'Overall Progression Leaderboard', daily: 'Last 24 Hours XP Leaderboard', weekly: 'Last 7 Days XP Leaderboard', lifetime: 'Lifetime XP Leaderboard', combat: 'Combat XP Leaderboard', prestige: 'Prestige Leaderboard' };
+    const titleMap = { overall: 'Overall Progression Leaderboard', daily: 'Last 24 Hours XP Leaderboard', weekly: 'Last 7 Days XP Leaderboard', monthly: 'Last 30 Days XP Leaderboard', lifetime: 'Lifetime XP Leaderboard', combat: 'Combat XP Leaderboard', prestige: 'Prestige Leaderboard' };
     setTextLocal('[data-progression-leaderboard-title]', titleMap[metric] || titleMap.overall);
     safeRows.forEach((row) => {
       const item = document.createElement('li');
@@ -100,7 +110,7 @@
       place.textContent = ({ 1: '🥇', 2: '🥈', 3: '🥉' })[position] || `#${position || '—'}`;
       name.textContent = `${String(row.prestige_icon || '🩸')} ${String(row.display_name || 'Unknown Member')}`;
       detail.textContent = `Prestige ${Number(row.prestige) || 0} · Level ${Number(row.level) || 1}`;
-      if (metric === 'weekly' || metric === 'daily') xp.textContent = `+${formatNumber(row.period_xp)} XP`;
+      if (['weekly','daily','monthly'].includes(metric)) xp.textContent = `+${formatNumber(row.period_xp)} XP`;
       else if (metric === 'combat') xp.textContent = `${formatNumber(row.combat_xp)} XP`;
       else if (metric === 'prestige') xp.textContent = `P${Number(row.prestige) || 0} · L${Number(row.level) || 1}`;
       else xp.textContent = `${formatNumber(row.lifetime_xp)} XP`;
@@ -132,10 +142,15 @@
     const rows = Array.isArray(badges) ? badges : [];
     const achieved = rows.filter((badge) => badge.achieved);
     setTextLocal('[data-progression-badge-count]', formatNumber(achieved.length));
-    rows.forEach((badge) => {
+    const filter=badgeFilter?.value||'all';
+    const visible=rows.filter(b=>filter==='all'||(filter==='earned'&&b.achieved)||(filter==='locked'&&!b.achieved));
+    setTextLocal('[data-progression-badge-total]',formatNumber(rows.length));
+    setTextLocal('[data-progression-badge-visible]',visible.length? `${visible.length} achievements shown`:'No achievements match this filter.');
+    visible.forEach((badge) => {
       const card = document.createElement('div');
       card.className = `progression-badge${badge.achieved ? ' earned' : ' locked'}`;
-      card.innerHTML = `<span>${badge.icon || '🎖️'}</span><div><strong></strong><small></small><i><b></b></i></div>`;
+      card.innerHTML = '<span></span><div><strong></strong><small></small><i><b></b></i></div>';
+      card.querySelector('span').textContent=badge.icon||'🎖️';
       card.querySelector('strong').textContent = badge.name || 'Achievement';
       card.querySelector('small').textContent = badge.achieved ? badge.description : `${formatNumber(badge.current)} / ${formatNumber(badge.target)} · ${badge.description}`;
       card.querySelector('i').style.setProperty('--badge-progress', `${Math.max(0, Math.min(100, Number(badge.progress_percent) || 0))}%`);
@@ -261,6 +276,8 @@
     setTextLocal('[data-progression-kills]', formatNumber(member.combat_kills_credited));
     setTextLocal('[data-progression-xp-24h]', formatNumber(analytics.xp_24h));
     setTextLocal('[data-progression-xp-7d]', formatNumber(analytics.xp_7d));
+    setTextLocal('[data-progression-xp-30d]', analytics.xp_30d == null ? '—' : formatNumber(analytics.xp_30d));
+    setTextLocal('[data-progression-events-30d]', analytics.events_30d == null ? 'Unavailable' : `${formatNumber(analytics.events_30d)} XP events`);
     setTextLocal('[data-progression-events-24h]', `${formatNumber(analytics.events_24h)} XP event${Number(analytics.events_24h) === 1 ? '' : 's'}`);
     setTextLocal('[data-progression-events-7d]', `${formatNumber(analytics.events_7d)} XP event${Number(analytics.events_7d) === 1 ? '' : 's'}`);
     const survivorTitle = member.survivor_title || {};
@@ -316,14 +333,19 @@
       setTextLocal('[data-progression-guest-copy]', 'Select a World War Z server to view progression.');
       return;
     }
+    const key=String(selectedServer.key), epoch=++memberEpoch;
+    const current=()=>epoch===memberEpoch&&serverKey()===key&&token()===sessionToken;
     resetProfileProgression();
     try {
       const payload = await requestJson(ACCOUNT_PROGRESSION_URL, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${sessionToken}` }
       });
+      if(!current())return;
+      if(payload.server_key!==key)throw new Error('Progression response does not match selected server.');
       renderMember(payload);
       memberLoaded = true;
     } catch (error) {
+      if(!current())return;
       memberLoaded = false;
       memberPayload = null;
       resetProfileProgression('Progression data is temporarily unavailable');
@@ -506,13 +528,19 @@
       adminPanel?.setAttribute('hidden', '');
       return;
     }
+    const key=serverKey(), epoch=++adminEpoch;
+    const current=()=>epoch===adminEpoch&&serverKey()===key&&token()===sessionToken&&hasAdminAccess();
+    if(!key)return;
     try {
       const payload = await requestJson(ADMIN_PROGRESSION_CONFIG_URL, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${sessionToken}` }
       });
+      if(!current())return;
+      if(payload.server_key!==key)throw new Error('Progression configuration does not match selected server.');
       renderAdmin(payload);
       adminLoaded = true;
     } catch (error) {
+      if(!current())return;
       adminLoaded = false;
       adminData = null;
       // Never leave an earlier server's editable role mappings visible after
@@ -702,6 +730,7 @@
     saveRole({ type: 'level', milestone: level, roleKey: customLevelRole?.value || '' });
   });
 
+  badgeFilter?.addEventListener('change',()=>renderBadges(memberPayload?.member?.badges));
   leaderboardMetric?.addEventListener('change', () => {
     const metric = leaderboardMetric.value || 'overall';
     renderLeaderboard(memberPayload?.leaderboards?.[metric] || memberPayload?.leaderboard || [], metric);
@@ -724,11 +753,7 @@
     if (event.detail?.view === 'players') activate({ admin: false });
   });
   window.addEventListener('wwz:authchange', (event) => {
-    memberLoaded = false;
-    adminLoaded = false;
-    memberPayload = null;
-    adminData = null;
-    adminPanel?.setAttribute('hidden', '');
+    invalidate();
     if (!event.detail?.authenticated) {
       resetProfileProgression('Sign in to load progression');
       return;
@@ -741,11 +766,7 @@
     else if (document.querySelector('[data-view-panel="players"].active')) activate({ admin: false });
   });
   window.addEventListener('wwz:serverchange', () => {
-    memberLoaded = false;
-    adminLoaded = false;
-    memberPayload = null;
-    adminData = null;
-    adminPanel?.setAttribute('hidden', '');
+    invalidate();
     if (document.querySelector('[data-view-panel="progression"].active')) {
       loadMember({ force: true });
       loadAdmin({ force: true });

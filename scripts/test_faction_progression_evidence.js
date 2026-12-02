@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const read=p=>fs.readFileSync(p,'utf8'), f=read('assets/js/dashboard/factions.js'),p=read('assets/js/dashboard/progression.js'),html=read('dashboard.html');
+for(const js of [f,p])new vm.Script(js);
+const source=f.match(/const recruiting = faction => [^;]+;/)[0];
+const context={};vm.createContext(context);vm.runInContext(source+' globalThis.recruiting=recruiting;',context);
+assert.equal(context.recruiting({status:'active',applications_open:true,member_count:2,member_limit:2}),false);
+assert.equal(context.recruiting({status:'active',applications_open:true,member_count:1,member_limit:2}),true);
+assert.equal(context.recruiting({status:'suspended',applications_open:true,member_count:1,member_limit:2}),false);
+assert.ok(f.includes('response.server_key!==key'));assert.ok(f.includes('epoch===scopeEpoch'));assert.ok(p.includes('payload.server_key!==key'));assert.ok(p.includes('epoch===memberEpoch'));
+for(const marker of ['data-faction-filter-search','data-faction-filter-status','data-faction-filter-sort','data-progression-xp-30d','data-progression-badge-filter','value="monthly"'])assert.ok(html.includes(marker),marker);
+assert.ok(p.includes("['weekly','daily','monthly'].includes(metric)"));
+console.log('PASS: recruitment capacity, monthly XP and scope guards');

@@ -64,6 +64,7 @@ jobs:
           node scripts/test_operations_centre_2.js
           node scripts/test_intelligence_scope.js
           node scripts/test_economy_intelligence.js
+          node scripts/test_faction_progression_evidence.js
           node scripts/test_command_centre_scope.js
           node scripts/test_ui_polish_consistency.js
           node scripts/test_site_refinement.js

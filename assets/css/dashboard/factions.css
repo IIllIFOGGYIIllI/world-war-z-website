@@ -585,3 +585,5 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.faction-directory-filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:14px 0;min-width:0}.faction-directory-filters label{display:grid;gap:6px;flex:1 1 150px;min-width:0;font-size:.82rem}.faction-directory-filters :is(input,select){min-height:44px;max-width:100%;padding:9px;background:#15191a;color:inherit;border:1px solid #444;border-radius:8px}.faction-directory-filters .table-note{flex-basis:100%}.faction-directory-filters small{flex:1 1 100%;font-size:.8rem}
