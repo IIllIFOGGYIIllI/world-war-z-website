@@ -23,7 +23,7 @@ assert(!html.includes('Open Event Items above'));
 assert(!lines.includes('Main location above'));
 assert(lines.includes('Main checkout location'));
 assert.match(mapHtml,/rental-map-picker\.css\?v=1\.0\.0&amp;rev=fullheight-mobile-1/);
-assert.match(mapHtml,/map-link\.js\?v=1\.28\.2&rev=wwz-marker-icons-1&picker=2/);
+assert.match(mapHtml,/map-link\.js\?v=1\.28\.3&rev=wwz-discord-deeplinks-1&picker=2/);
 assert.match(atlas,/document\.body\.classList\.add\('wwz-rental-picker-mode'\)/);
 assert.match(mapCSS,/body\.wwz-v3-map\.wwz-rental-picker-mode #wwz-detection-map/);
 assert.match(mapCSS,/min-height:0 !important;/);
