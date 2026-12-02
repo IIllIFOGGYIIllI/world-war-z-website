@@ -22,10 +22,11 @@ const admin = progression.split('const loadAdmin = async', 2)[1].split('const se
 assert.match(admin, /catch \(error\) \{[\s\S]*?adminData = null;[\s\S]*?adminPanel\?\.setAttribute\('hidden', ''\)/,
   'A rejected config must hide the previous privileged role mappings');
 const events = progression.split("window.addEventListener('wwz:authchange'", 2)[1];
-assert.match(events, /adminData = null;[\s\S]*?adminPanel\?\.setAttribute\('hidden', ''\)/,
-  'Auth refresh must clear previous server Admin data');
-assert.match(events, /wwz:serverchange[\s\S]*?adminData = null/,
-  'Server switch must clear previous server Admin data');
+const invalidate = progression.split('const invalidate=()=>{', 2)[1].split('  };',1)[0];
+assert.match(invalidate, /adminData=null;[\s\S]*?adminPanel\?\.setAttribute\('hidden',''\)/,
+  'Shared invalidation must clear and hide protected data');
+assert.match(events, /invalidate\(\);/, 'Auth refresh must invalidate previous scope');
+assert.match(events, /wwz:serverchange[\s\S]*?invalidate\(\);/, 'Server switch must invalidate previous scope');
 assert.match(lazy, /faction-scoped-access-1/);
 assert.match(lazy, /progression-scoped-access-1/);
 console.log('PASS: member factions survive Admin denial; progression Admin data is server scoped');
