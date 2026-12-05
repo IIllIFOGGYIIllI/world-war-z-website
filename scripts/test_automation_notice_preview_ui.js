@@ -23,4 +23,4 @@ assert.ok(css.includes('.wwz-automation-preview[hidden] { display: none !importa
 assert.ok(css.includes('@media (max-width: 560px)'));
 assert.ok(lazy.includes('visiblecontrol=1'));
 assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '[^']+';/);
-console.log('PASS: Owner-only four safe Discord notification previews and PWA cache refresh');
+console.log('PASS: Owner-only safe Discord notification previews and PWA cache refresh');

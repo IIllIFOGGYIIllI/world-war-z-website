@@ -1104,11 +1104,11 @@
     const server = window.WWZServerContext?.getSelectedServer?.();
     if (server?.map_key !== 'badlands' || server?.gameplay_mode !== 'pve') return;
     const scope = selectedScope();
-    if (!confirm('Send four TEST-ONLY raid and vehicle-wipe announcement previews to the private test channel? No players will be pinged and no DayZ actions will run.')) return;
+    if (!confirm('Send TEST-ONLY raid and vehicle-wipe announcement previews to the private test channel? No players will be pinged and no DayZ actions will run.')) return;
     const button = qs('[data-automation-send-test]');
     const output = qs('[data-automation-test-result]');
     if (button) button.disabled = true;
-    if (output) { output.hidden = false; output.textContent = 'Sending four test-only Discord previews…'; }
+    if (output) { output.hidden = false; output.textContent = 'Sending test-only Discord previews…'; }
     try {
       // Do not use adminAction: this is a Discord-only delivery, not a saved
       // schedule edit; there is no reason to reload or touch live DayZ data.
