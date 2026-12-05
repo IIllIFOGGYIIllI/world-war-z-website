@@ -53,3 +53,47 @@ assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|requestJson|nitrado_action|res
   'Presentation-only navigator must not make server calls');
 new Script(js,{filename:'workspace-v32-community.js'});
 console.log('PASS: Community, Factions, Objectives and XP V3.2 navigation and data safeguards');
+
+/* Community Events: source syntax plus scoped registration and filter behaviour. */
+const eventSource=read('assets/js/dashboard/community.js');
+new Script(eventSource,{filename:'community.js'});
+const vm=require('node:vm');
+const sliceBetween=(start,end)=>{
+  const a=eventSource.indexOf(start),b=eventSource.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a,'Missing community helper '+start);
+  return eventSource.slice(a,b);
+};
+const signupScope={};
+vm.runInNewContext(sliceBetween('  const partitionSignups =','  const renderMySignups =')+'\nthis.partition=partitionSignups;this.label=displaySignupStatus;',signupScope);
+const parts=signupScope.partition([
+  {run_id:1,status:'registered',run_status:'scheduled'},
+  {run_id:2,status:'waitlisted',run_status:'active'},
+  {run_id:3,status:'attended',run_status:'completed'},
+  {run_id:4,status:'withdrawn',run_status:'scheduled'},
+  {run_id:5,status:'registered',run_status:'cancelled'},null
+]);
+assert.equal(Array.from(parts.active,r=>r.run_id).join(','),'1,2');
+assert.equal(Array.from(parts.history,r=>r.run_id).join(','),'3,4,5');
+assert.equal(signupScope.partition(undefined).history.length,0);
+assert.equal(signupScope.label('not_recorded'),'Not Recorded');
+const contextScope={contextEpoch:1,scope:'pve',session:'first'};
+vm.runInNewContext(
+  "const selectedScope=()=>scope;const token=()=>session;"+
+  sliceBetween('  const captureContext =','  const mountEventFilter =')+
+  '\nthis.capture=captureContext;this.matches=contextMatches;this.check=assertContext;',contextScope);
+const original=contextScope.capture();
+assert.equal(contextScope.matches(original),true);
+contextScope.scope='pvp';assert.equal(contextScope.matches(original),false);
+contextScope.scope='pve';contextScope.session='second';assert.equal(contextScope.matches(original),false);
+contextScope.session='first';contextScope.contextEpoch++;assert.equal(contextScope.matches(original),false);
+assert.throws(()=>contextScope.check(original),/Server or account changed/);
+for(const required of [
+  "renderMySignups(); renderTopics(); renderResults([]); renderEvents([]);",
+  "preferencePayload=null; overview=null;",
+  "assertContext(context);await request(API.preferencesAction",
+  "topics=selectedTopics();const permission=await Notification.requestPermission()",
+  "if(await memberEventAction('signup',e.id))d.close()",
+  "mountEventFilter(el, 'events'", "mountEventFilter(el, 'results'",
+  "Registration does not confirm attendance, victory or payment"
+])assert.ok(eventSource.includes(required),'Missing event safety contract: '+required);
+console.log('PASS: Community event source syntax, historical registration partition and account/server context guards');
