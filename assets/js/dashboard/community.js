@@ -295,6 +295,16 @@
       const when = document.createElement('small');
       when.textContent = fmtDate(row.starts_at);
       card.append(title, state, when);
+      const outcomes = [];
+      if (row.attended_at || row.status === 'attended') outcomes.push('Attendance Recorded');
+      if (row.published_winner === 1 || row.published_winner === true) outcomes.push('Published Winner');
+      if (row.reward_paid_at) outcomes.push('Attendance Reward Marked Paid · ' + fmtDate(row.reward_paid_at));
+      if (row.winner_reward_paid_at) outcomes.push('Winner Reward Marked Paid · ' + fmtDate(row.winner_reward_paid_at));
+      if (outcomes.length) {
+        const result = document.createElement('small');
+        result.textContent = outcomes.join(' | ');
+        card.append(result);
+      }
       historyPanel.append(card);
     });
     el.append(historyPanel);
@@ -324,7 +334,15 @@
     }
     const enabled=new Set(push.topics||[]); const available=push.available_topics||Object.keys(topicLabels);
     list.innerHTML=available.map(topic=>{const [label,detail]=topicLabels[topic]||[topic,topic];return `<label class="community-topic"><input type="checkbox" data-community-topic="${esc(topic)}" ${enabled.has(topic)?'checked':''}><span><strong>${esc(label)}</strong><small>${esc(detail)}</small></span></label>`;}).join('');
-    if(state) state.textContent=!push.server_enabled?'Web Push is unavailable: Railway VAPID keys are not configured.':push.subscribed?`Account has ${Number(push.devices||0)} registered browser device(s). Current-device delivery is not verified.`:'Available on supported browsers after you opt in.';
+    if(state) {
+      state.textContent=!push.server_enabled?'Web Push is unavailable: Railway VAPID keys are not configured.':push.subscribed?`Account has ${Number(push.devices||0)} registered browser device(s). Current-device delivery is not verified.`:'Available on supported browsers after you opt in.';
+      if(push.subscribed && Number.isInteger(push.devices_with_confirmed_delivery) && Number.isInteger(push.devices_with_delivery_errors)) {
+        const diagnostics=document.createElement('small');
+        diagnostics.style.display='block';
+        diagnostics.textContent=`Previous successful delivery: ${push.devices_with_confirmed_delivery} device(s). Recorded delivery errors: ${push.devices_with_delivery_errors} device(s).`;
+        state.append(diagnostics);
+      }
+    }
   };
 
   const loadOverview = async () => { const epoch=++overviewEpoch; const days=analyticsRange?analyticsDays:14; const result=await request(`${API.overview}?days=${days}`); if(epoch!==overviewEpoch)return; overview=result; renderAnalytics(overview); renderResults(overview.results||[]); renderEvents(overview.events||[]);const id=Number(new URLSearchParams(location.search).get('event'));if(id&&!document.querySelector('[data-event-dialog]')){const e=(overview.events||[]).find(e=>Number(e.id)===id);if(e){showEvent(e);const url=new URL(location);url.searchParams.delete('event');history.replaceState(null,'',url);}} };
