@@ -28,7 +28,8 @@ for(const hook of ['data-server-action="restart"','data-raid-damage-controls',
     :hook==='data-member-cart-checkout'?read('shop.html'):dash;
   assert.ok(sources.includes(hook),'Protected existing flow missing: '+hook);
 }
-assert.ok(dash.includes('aria-label="Change World War Z server"'));
+assert.ok(dash.includes('aria-label="Nasdara PvE"'));
+assert.ok(!dash.includes('aria-label="Change World War Z server"'));
 assert.ok(dash.includes('aria-label="Install or update World War Z app"'));
 assert.ok(dash.includes('aria-label="Discord account and sign-in"'));
 assert.ok(!/\.leaflet-|#wwz-detection-map|wwz-v3-map|wwz-v3-public/.test(style),
