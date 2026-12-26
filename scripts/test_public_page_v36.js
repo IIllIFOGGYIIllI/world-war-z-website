@@ -26,7 +26,7 @@ assert.ok(body<header&&header<main&&main<hero&&hero<milestones&&milestones<archi
   'Changelog must show header, hero, highlights, archive in order');
 assert.ok(!/<body[^>]*>\s*<section class="changelog-release"/.test(changelog),
   'Release notes cannot appear before navigation');
-for(const headline of ['Dual Nasdara Stage 2B — 21 October 2026',
+for(const headline of ['Nasdara Map-Link Reliability — 21 October 2026',
   'Nasdara Community Event Operations — 20 October 2026',
   'Website v2.20.0 — Survivor Career Records']){
   assert.equal(changelog.split(headline).length-1,1,'No release note lost or duplicated: '+headline);
