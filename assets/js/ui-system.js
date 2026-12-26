@@ -85,13 +85,7 @@
     const left = document.createElement('span');
     left.innerHTML = '<strong>WWZ OPS NETWORK</strong> <span class="rail-divider">//</span> PLAYSTATION DAYZ';
     const right = document.createElement('span');
-    right.innerHTML = '<span class="rail-live">● WWZ NETWORK</span> <span class="rail-divider">//</span> NASDARA PvE + PvP';
-    const syncWorld = (event) => {
-      const world = event?.detail;
-      if (world?.primary && world?.secondary) right.textContent = `● WWZ NETWORK // ${world.primary} + ${world.secondary}`;
-    };
-    document.addEventListener('wwz:worldbranding', syncWorld);
-    syncWorld({detail:window.WWZWorldBranding?.getSnapshot?.()});
+    right.textContent = 'WORLD WAR Z // NASDARA PvE';
     rail.append(left, right);
     header.insertAdjacentElement('afterend', rail);
   };

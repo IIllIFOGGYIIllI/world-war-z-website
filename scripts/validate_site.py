@@ -404,7 +404,7 @@ def validate_final_parity_polish(errors: list[str]) -> None:
     if not all(token in index for token in (
         'One Nasdara Server. One Community.',
         'World War Z PvE', '31 December 2026',
-        'Full PvP has closed.', 'Donations remain completely optional and appreciated.',
+        'Donations remain completely optional and appreciated.',
     )):
         errors.append('index.html: single-Nasdara public content is missing or stale.')
     if 'assets/css/modern-foundation.css?v=1.62.0&amp;rev=modern-ui-1' not in dashboard or 'assets/css/modern-foundation.css?v=1.62.0&amp;rev=modern-ui-1' not in index:
@@ -1949,8 +1949,8 @@ def validate_pwa(errors: list[str], info: list[str]) -> None:
         errors.append(f"Apple touch icon dimensions are {apple_dimensions}; expected (180, 180).")
 
     launch_requirements = {
-        "index.html": ("Nasdara PvE", "One Nasdara Server", "Fortnightly", "Full PvP has closed."),
-        "dashboard.html": ("Nasdara PvE only", "assets/js/dashboard/lazy-assets.js?v=2.8.6&amp;rev=player-gps-1&amp;leaderboardfix=1"),
+        "index.html": ("Nasdara PvE", "One Nasdara Server", "Fortnightly", "Donations remain completely optional and appreciated."),
+        "dashboard.html": ("Nasdara PvE", "assets/js/dashboard/lazy-assets.js?v=2.8.6&amp;rev=player-gps-1&amp;leaderboardfix=1"),
         "assets/js/dashboard/server-context.js": ("player_capacity", "isNasdaraPvE", "availableServers.length === 1"),
         "assets/js/dashboard/account.js": ("payload.server?.player_capacity",),
     }

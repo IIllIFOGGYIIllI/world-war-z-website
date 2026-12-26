@@ -8,7 +8,7 @@ const WWZ_PWA_CACHE_REVISION = 'community-workflows-1';
 const WWZ_PWA_CACHE_RELEASE_VERSION = '1.27.0';
 // Bump this token on every deployed website update. Changing sw.js makes installed
 // PWAs/TWAs discover the update and surface the existing "Update Now" flow.
-const WWZ_PWA_UPDATE_REVISION = '2026-12-26-single-pve-6';
+const WWZ_PWA_UPDATE_REVISION = '2026-12-26-single-pve-7';
 // Each deployed revision gets a fresh shell/static cache, while the bounded map
 // tile/data caches keep their own independent generations. This ensures an
 // accepted update does not reload stale JS/CSS from a previous PWA release.
@@ -55,7 +55,7 @@ const APP_SHELL = [
   './assets/css/sitewide-experience.css?v=2.0.1&rev=site-qol-1',
   './assets/js/dashboard/community-experience.js?v=1.64.0&rev=community-ux-1',
   './assets/js/pages/shop-experience.js?v=1.63.0&rev=survivor-ux-1',
-  './assets/js/ui-system.js?v=2.0.1&rev=nav-dedupe-1',
+  './assets/js/ui-system.js?v=2.0.1&rev=nav-dedupe-1&single=2',
   './assets/css/site-refinement.css?v=2.1.0&rev=sitewide-ui-1',
   './assets/css/sitewide-v313-controls.css?v=3.13.0&rev=forms-navigation-1',
   './assets/css/dashboard/command-palette-v314.css?v=3.14.0&rev=touch-search-1',
