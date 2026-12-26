@@ -21,7 +21,7 @@ for(const token of ['--wwz-v37-work-width: 1750px','.topbar-workspace',
   assert.ok(style.includes(token),'Missing safe responsive shell refinement: '+token);
 }
 for(const hook of ['data-server-action="restart"','data-raid-damage-controls',
-  'data-sidebar-toggle','data-change-server','data-open-login',
+  'data-sidebar-toggle','data-topbar-server-mode','data-open-login',
   'data-open-command-search','data-view-panel="map"','data-view-panel="players"',
   'data-member-cart-checkout','data-profile-playtime','data-my-wwz-gps']){
   const sources=hook==='data-my-wwz-gps'?read('assets/js/dashboard/my-wwz.js')

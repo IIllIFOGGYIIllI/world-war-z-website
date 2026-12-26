@@ -15,7 +15,7 @@ for(const f of ['index.html','dashboard.html','shop.html','rules.html']){
   assert.ok(!s.includes('Secondary Nitrado/Discord routing is being verified'),f);
 }
 assert.ok(!read('shop.html').includes('<strong>CHERNARUS</strong>'));
-assert.ok(read('rules.html').includes('Nasdara PvE and Nasdara PvP keep separate published rulesets.'));
+assert.ok(read('rules.html').includes('Published World War Z Nasdara PvE rules'));
 assert.ok(read('dashboard.html').includes('Gameplay and shop reliability'));
 for(const name of fs.readdirSync('.').filter(f=>f.endsWith('.html'))){
   const src=read(name);

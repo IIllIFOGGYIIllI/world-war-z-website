@@ -1,98 +1,30 @@
-/* Live PvE/PvP service availability, without removing the secure selector gate. */
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const read = path => fs.readFileSync(path, 'utf8');
-
-const index = read('index.html');
-const dashboard = read('dashboard.html');
-const selector = read('assets/js/dashboard/server-context.js');
-const branding = read('assets/js/world-branding.js');
-const sw = read('sw.js');
-
-assert.match(index, /data-wwz-availability-banner/);
-assert.match(index, /data-wwz-service-notice/);
-assert.match(index, /data-wwz-pvp-service-status/);
-assert.match(index, /data-wwz-pvp-description/);
-assert.match(index, /data-wwz-pvp-operations/);
-assert.match(index, /data-wwz-network-state/);
-assert.doesNotMatch(index, /Nasdara Full PvP is temporarily unavailable/);
-assert.doesNotMatch(index, /PvP paused/);
-assert.doesNotMatch(index, /available when PvP resumes/);
-assert.ok(index.includes('assets/css/pages/home.css?v=1.22.95&amp;rev=live-availability-1'));
-assert.ok(index.includes('assets/js/world-branding.js?v=3.0.1&rev=live-availability-1'));
-assert.ok(sw.includes('./assets/css/pages/home.css?v=1.22.95&rev=live-availability-1'));
-assert.ok(sw.includes('./assets/js/world-branding.js?v=3.0.1&rev=live-availability-1'));
-assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '[^']+';/);
-
-// Prevent an unauthenticated selector from accepting a paused / ineligible world.
-assert.ok(dashboard.includes('assets/js/dashboard/server-context.js?v=3.0.3&amp;rev=topbar-mode-1'));
-for (const required of [
-  'paused: value.paused === true',
-  'available: value.available !== false && value.paused !== true',
-  "state.textContent = server.paused ? 'Temporarily unavailable'",
-  'card.disabled = !server.available',
-  'if (requested?.available)',
-  'if (eventTarget?.available)',
-  'if (restored?.available)',
-  'if (!normalized || !normalized.available) return false'
-]) assert.ok(selector.includes(required), 'Missing selector safeguard: ' + required);
-
-new vm.Script(selector, { filename: 'server-context.js' });
-new vm.Script(branding, { filename: 'world-branding.js' });
-
-const mockBranding = (initialState = 'active', responseError = false) => {
-  const fields = new Map();
-  for (const name of [
-    'data-wwz-service-notice', 'data-wwz-network-state',
-    'data-wwz-pvp-service-status', 'data-wwz-pvp-description',
-    'data-wwz-pvp-operations', 'data-wwz-availability-banner'
-  ]) fields.set('[' + name + ']', [{ textContent: 'Checking availability', dataset: {} }]);
-  let state = initialState;
-  const ctx = {
-    document: {
-      readyState: 'loading', addEventListener() {},
-      querySelectorAll: selector => fields.get(selector) || [],
-      dispatchEvent() {}
-    },
-    window: {},
-    CustomEvent: class { constructor(type, values) { this.type = type; this.detail = values?.detail; } },
-    fetch: async () => {
-      if (responseError) throw new Error('Temporary unavailable network');
-      return {
-        ok: true,
-        json: async () => ({
-          primary: { server_key: 'world-war-z', map_key: 'badlands', world_name: 'Nasdara', primary: true, status: 'active' },
-          servers: [
-            { server_key: 'world-war-z', map_key: 'badlands', world_name: 'Nasdara', primary: true, status: 'active' },
-            { server_key: 'world-war-z-livonia', map_key: 'badlands', world_name: 'Nasdara', primary: false, status: state }
-          ]
-        })
-      };
-    }
-  };
-  vm.runInNewContext(branding, ctx);
-  const get = key => fields.get('[' + key + ']')[0];
-  return { refresh: ctx.window.WWZWorldBranding.refresh, get, setState: next => { state = next; } };
-};
-
-(async () => {
-  const page = mockBranding();
-  assert.equal(await page.refresh(), true);
-  assert.match(page.get('data-wwz-service-notice').textContent, /Nasdara Full PvP services are available/);
-  assert.equal(page.get('data-wwz-availability-banner').dataset.availabilityState, 'active');
-  assert.match(page.get('data-wwz-pvp-service-status').textContent, /Service available/);
-  assert.match(page.get('data-wwz-pvp-operations').textContent, /active bot monitoring/);
-
-  page.setState('quarantined');
-  assert.equal(await page.refresh(), true);
-  assert.match(page.get('data-wwz-service-notice').textContent, /temporarily unavailable/);
-  assert.equal(page.get('data-wwz-availability-banner').dataset.availabilityState, 'paused');
-  assert.match(page.get('data-wwz-pvp-service-status').textContent, /Temporarily unavailable/);
-
-  const offline = mockBranding('active', true);
-  assert.equal(await offline.refresh(), false);
-  assert.equal(offline.get('data-wwz-service-notice').textContent, 'Checking availability');
-  console.log('PASS: homepage follows WWZ live service registry, safe offline fallback, authenticated PvP selector protected');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+const read = p => fs.readFileSync(p,'utf8');
+const pve={key:'world-war-z',name:'World War Z | Nasdara PvE',map_key:'badlands',gameplay_mode:'pve'};
+const pvp={key:'world-war-z-livonia',name:'World War Z | Nasdara Full PvP',map_key:'badlands',gameplay_mode:'pvp'};
+function setup() {
+  const storage=new Map([['wwz_dashboard_server',JSON.stringify(pvp)]]);
+  const nodes = new Map();
+  const node = (sel) => {if (!nodes.has(sel)) nodes.set(sel,{hidden:true,dataset:{},setAttribute(){},textContent:''});return nodes.get(sel);};
+  const ctx={document:{querySelector:sel => ['[data-gateway-server-view]','[data-gateway-loading-view]','[data-gateway-login-view]','[data-server-selection-notice]','[data-dashboard-gateway]'].includes(sel)?node(sel):null,querySelectorAll:()=>[],body:{classList:{toggle(){}},dataset:{}}},window:{clearTimeout(){},setTimeout(){return 1},dispatchEvent(){}},location:{search:'',reload(){throw Error('Unexpected reload');}},sessionStorage:{setItem(k,v){storage.set(k,v)},getItem(k){return storage.get(k)||null},removeItem(k){storage.delete(k)}},URLSearchParams,CustomEvent:class {}};
+  vm.runInNewContext(read('assets/js/dashboard/server-context.js'),ctx);
+  return {app:ctx.window.WWZServerContext,storage,node};
+}
+let t=setup();t.app.handleAuthenticated({servers:[pvp,pve]});
+assert.equal(t.app.getSelectedServer().key,pve.key);
+assert.equal(JSON.parse(t.storage.get('wwz_dashboard_server')).key,pve.key);
+assert.equal(t.app.selectServer(pvp),false);
+t=setup();t.app.handleAuthenticated({servers:[pvp]});
+assert.equal(t.app.getSelectedServer(),null);assert.equal(t.storage.has('wwz_dashboard_server'),false);
+t=setup();t.app.handleAuthenticated({servers:[{...pve,paused:true},pvp]});
+assert.equal(t.app.getSelectedServer(),null);assert.equal(t.storage.has('wwz_dashboard_server'),false);
+assert.match(t.node('[data-server-selection-notice]').textContent,/temporarily unavailable/);
+for(const p of ['shop','donations','rules'])assert.match(read('assets/js/pages/'+p+'.js'),/payload\.servers\.filter\(isNasdaraPvE\)/);
+const index=read('index.html');assert.match(index,/One Nasdara Server/);assert.match(index,/31 December 2026/);
+assert.doesNotMatch(read('dashboard.html'),/data-change-server|Select A Server|data-event-choose-server/);
+assert.doesNotMatch(index,/data-wwz-pvp-service-status/);
+assert.match(read('sw.js'),/2026-12-26-single-pve-/);
+console.log('PASS: direct verified PvE entry, retired PvP rejection, paused access block, stale session clearing and public single-server pages');

@@ -32,7 +32,7 @@ assert.ok(!/\.leaflet-|maplibregl|\bfetch\s*\(|XMLHttpRequest|WebSocket|localSto
 assert.ok(sw.includes('./assets/css/dashboard/workspace-v317.css?v=3.17.0&rev=workspace-polish-1'));
 assert.ok(/const WWZ_PWA_UPDATE_REVISION = '[^']+';/.test(sw));
 for(const hook of [
-  'data-open-command-search', 'data-change-server',
+  'data-open-command-search', 'data-topbar-server-mode',
   'data-v32-profile-tab="identity"', 'data-v32-finance-target="banking"',
   'data-server-action="restart"', 'data-raid-damage-controls',
   'data-staff-only', 'data-owner-only',

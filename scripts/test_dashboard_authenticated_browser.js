@@ -114,21 +114,11 @@ async function main() {
     }catch(e){issues.push('OWNER navigation: '+e.message);}
     try{
       const p=await openPage(owner,'overview/summary','owner');
-      await p.locator('[data-change-server]').click({timeout:5000});
-      const cards=p.locator('[data-server-selection-grid] button');
-      assert.equal(await cards.count(),2);
-      const view=await p.evaluate(()=>({
-        visible:document.querySelector('[data-gateway-server-view]')?.hidden===false,
-        texts:[...document.querySelectorAll('[data-server-selection-grid] button')]
-          .map(x=>x.textContent.toLowerCase())
-      }));
-      assert.ok(view.visible);
-      assert.ok(view.texts.some(x=>x.includes('temporarily unavailable')));
-      await cards.first().click({timeout:5000});
-      await p.waitForFunction(()=>document.body.classList.contains('dashboard-ready'),
-        null,{timeout:5000});
-      console.log('OWNER PASS PvE/PvP server switcher');await p.close();
-    }catch(e){issues.push('Server picker: '+e.message);}
+      assert.equal(await p.locator('[data-change-server]').count(),0);
+      assert.equal(await p.locator('[data-server-selection-grid] button').count(),0);
+      assert.equal(await p.evaluate(()=>window.WWZServerContext.getSelectedServer().key),pve.key);
+      console.log('OWNER PASS direct PvE sign-in');await p.close();
+    }catch(e){issues.push('Direct PvE sign-in: '+e.message);}
     await owner.close();
     const mobile=await contextFor(browser,'owner',390);
     for(const key of ['community/events','community/planner','zones/manage',
@@ -164,6 +154,6 @@ async function main() {
     for(const issue of issues)console.error(' - '+issue);
     process.exitCode=1;
   }else console.log('PASS: Mock Owner/Staff authentication, separate routes, mobile navigation, '
-    +'paused PvP server selection, and cross-page session persistence');
+    +'retired PvP exclusion, and cross-page session persistence');
 }
 main().catch(e=>{console.error('Audit runner error:',e);process.exitCode=1;});
