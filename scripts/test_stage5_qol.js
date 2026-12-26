@@ -14,10 +14,10 @@ for(const token of [
 "window.addEventListener('offline'"
 ])assert.ok(a.includes(token),'missing status safeguard '+token);
 assert.equal((h.match(/data-status-next-check=""/g)||[]).length,2);
-assert.ok(h.includes('Selected server')&&h.includes('data-detail-map="">Nasdara'));
+assert.ok(h.includes('Nasdara PvE')&&h.includes('data-detail-map="">Nasdara'));
 assert.ok(h.includes('status-timing.css?v=1.22.93&rev=stage5-1'));
 assert.ok(h.includes('assets/js/dashboard/account.js?v='));
-assert.ok(c.includes('Nasdara PvE and Nasdara PvP')&&!c.includes('Keeps Chernarus and Livonia'));
+assert.ok(c.includes('Connects directly to the Nasdara PvE account')&&!c.includes('Keeps Chernarus and Livonia'));
 assert.ok(c.includes('data-iphone-install-guide')&&c.includes('Add to Home Screen'));
 assert.ok(c.includes('Checking published release'));
 for(const token of [
