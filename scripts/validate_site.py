@@ -398,16 +398,15 @@ def validate_final_parity_polish(errors: list[str]) -> None:
     if "section === 'server-audit') loadServerActionHistory()" not in operations_admin:
         errors.append("administration.js: Operations Centre must auto-load the unified audit.")
 
-    if '<div class="sidebar-version"><span>WWZ Command Centre</span><strong>v2.19.0</strong></div>' not in dashboard:
+    if '<div class="sidebar-version"><span>WWZ Command Centre</span><strong>v2.22.0</strong></div>' not in dashboard:
         errors.append("dashboard.html: command-centre footer release label is stale.")
 
     if not all(token in index for token in (
-        'Two Nasdara Servers. Two Ways to Survive.',
-        'World War Z PvE', 'World War Z Full PvP',
-        '6 November 2026', '24 hours a day, seven days a week',
-        'Separate Nitrado and Discord services',
+        'One Nasdara Server. One Community.',
+        'World War Z PvE', '31 December 2026',
+        'Full PvP has closed.', 'Donations remain completely optional and appreciated.',
     )):
-        errors.append('index.html: dual-Nasdara public content is missing or stale.')
+        errors.append('index.html: single-Nasdara public content is missing or stale.')
     if 'assets/css/modern-foundation.css?v=1.62.0&amp;rev=modern-ui-1' not in dashboard or 'assets/css/modern-foundation.css?v=1.62.0&amp;rev=modern-ui-1' not in index:
         errors.append('Modern UI Foundation: shared stylesheet must load on dashboard and public home.')
     if 'assets/js/dashboard/modern-navigation.js?v=1.62.0&amp;rev=modern-ui-1' not in dashboard:
@@ -1542,7 +1541,7 @@ def validate_checkout_compatibility(errors: list[str]) -> None:
         'How Donation Orders Work',
         'Duplicate-safe checkout',
         'assets/css/pages/donations.css?v=1.37.0&amp;rev=commerce-workflow-1',
-        'assets/js/pages/donations.js?v=1.48.0&amp;rev=server-payment-link-1',
+        'assets/js/pages/donations.js?v=1.49.0&amp;rev=single-pve-1',
     ):
         if token not in donations_html:
             errors.append(f"donations.html: missing v1.37 commerce workflow surface: {token}")
@@ -1554,8 +1553,8 @@ def validate_checkout_compatibility(errors: list[str]) -> None:
             errors.append(f"donations.js: missing server-scoped Discord payment hand-off: {token}")
     if 'id="payment"' not in donations_html:
         errors.append('donations.html: missing stable Payment Information anchor')
-    if 'assets/js/pages/donations.js?v=1.48.0&amp;rev=server-payment-link-1' not in donations_html:
-        errors.append('donations.html: missing v1.48 donation controller cache-buster')
+    if 'assets/js/pages/donations.js?v=1.49.0&amp;rev=single-pve-1' not in donations_html:
+        errors.append('donations.html: missing v1.49 donation controller cache-buster')
     for token in ('order.workflow', 'donation-admin-workflow', 'workflow.next_action'):
         if token not in donation_admin_js:
             errors.append(f"donation-orders.js: missing Admin workflow behaviour: {token}")
@@ -1573,7 +1572,7 @@ def validate_checkout_compatibility(errors: list[str]) -> None:
         errors.append("shop.html: missing standalone commerce stylesheet.")
     # Preserve the versioned storefront controller check without hardcoding an
     # obsolete cache-buster that preceded the Nasdara shop safety guard.
-    if not re.search(r'assets/js/pages/shop\.js\?v=2\.[12]\.0&amp;rev=[A-Za-z0-9][A-Za-z0-9_-]*', shop_html):
+    if not re.search(r'assets/js/pages/shop\.js\?v=2\.[123]\.0&amp;rev=[A-Za-z0-9][A-Za-z0-9_-]*', shop_html):
         errors.append("shop.html: missing versioned standalone commerce controller.")
 
 
@@ -1597,11 +1596,11 @@ def validate_dual_server_public_parity(errors: list[str]) -> None:
     shop_js = (ROOT / "assets/js/pages/shop.js").read_text(encoding="utf-8")
 
     for token in (
-        'data-rules-server-buttons',
-        'Nasdara PvE and Nasdara PvP keep separate published rulesets',
+        'Published World War Z Nasdara PvE rules',
+        'data-public-rules',
     ):
         if token not in rules_html:
-            errors.append(f"rules.html: missing dual-server rules selector hook/copy: {token}")
+            errors.append(f"rules.html: missing PvE rules content: {token}")
     for token in (
         '/api/donations/servers',
         "'X-WWZ-Server': state.server.key",
@@ -1612,21 +1611,31 @@ def validate_dual_server_public_parity(errors: list[str]) -> None:
             errors.append(f"rules.js: missing dual-server public-rules routing behaviour: {token}")
 
     for token in (
-        'data-shop-server-buttons',
-        'Wallet, catalogue, orders, delivery locations and fulfilment are isolated to the selected server.',
+        'Nasdara PvE Storefront',
+        'Purchases and rentals are for Nasdara PvE only.',
     ):
         if token not in shop_html:
-            errors.append(f"shop.html: missing standalone server selector hook/copy: {token}")
+            errors.append(f"shop.html: missing single-server storefront content: {token}")
     for token in (
         'servers: `${API_BASE}/api/donations/servers`',
         'const loadServerChoices = async () =>',
         'saveSelectedServer(server);',
-        'checkoutMapInstance.destroy?.();',
+        'payload.servers.filter(isNasdaraPvE)',
         'await loadRestartStatus();',
         'await loadShop();',
     ):
         if token not in shop_js:
-            errors.append(f"shop.js: missing direct dual-server shop behaviour: {token}")
+            errors.append(f"shop.js: missing direct PvE shop behaviour: {token}")
+
+    for page, source, forbidden in (
+        ("dashboard.html", (ROOT / "dashboard.html").read_text(encoding="utf-8"), "data-change-server"),
+        ("shop.html", shop_html, "data-shop-server-buttons"),
+        ("rules.html", rules_html, "data-rules-server-buttons"),
+        ("donations.html", (ROOT / "donations.html").read_text(encoding="utf-8"), "data-donation-server-buttons"),
+        ("flags.html", (ROOT / "flags.html").read_text(encoding="utf-8"), "data-flags-server-buttons"),
+    ):
+        if forbidden in source:
+            errors.append(f"{page}: retired server selector remains: {forbidden}")
 
 def validate_json(errors: list[str]) -> None:
     required_json = (
@@ -1940,9 +1949,9 @@ def validate_pwa(errors: list[str], info: list[str]) -> None:
         errors.append(f"Apple touch icon dimensions are {apple_dimensions}; expected (180, 180).")
 
     launch_requirements = {
-        "index.html": ("PvE + PvP", "91 random spawn loadouts", "Fortnightly", "Full PvP"),
-        "dashboard.html": ("Nasdara PvE / PvP isolated", "assets/js/dashboard/lazy-assets.js?v=2.8.6&amp;rev=player-gps-1&amp;leaderboardfix=1"),
-        "assets/js/dashboard/server-context.js": ("player_capacity", "Capacity', `${server.player_capacity} slots`"),
+        "index.html": ("Nasdara PvE", "One Nasdara Server", "Fortnightly", "Full PvP has closed."),
+        "dashboard.html": ("Nasdara PvE only", "assets/js/dashboard/lazy-assets.js?v=2.8.6&amp;rev=player-gps-1&amp;leaderboardfix=1"),
+        "assets/js/dashboard/server-context.js": ("player_capacity", "isNasdaraPvE", "availableServers.length === 1"),
         "assets/js/dashboard/account.js": ("payload.server?.player_capacity",),
     }
     for relative, tokens in launch_requirements.items():
@@ -2102,9 +2111,9 @@ def validate_pwa(errors: list[str], info: list[str]) -> None:
             errors.append(f"assets/js/core/http.js: missing global-auth server-routing isolation: {token}")
 
     security_http_refs = {
-        "dashboard.html": "assets/js/core/http.js?v=1.41.1&amp;rev=dual-nasdara-auth-1",
-        "shop.html": "assets/js/core/http.js?v=1.41.1&rev=dual-nasdara-auth-1",
-        "donations.html": "assets/js/core/http.js?v=1.41.1&rev=dual-nasdara-auth-1",
+        "dashboard.html": "assets/js/core/http.js?v=1.42.0&amp;rev=single-pve-1",
+        "shop.html": "assets/js/core/http.js?v=1.42.0&amp;rev=single-pve-1",
+        "donations.html": "assets/js/core/http.js?v=1.42.0&amp;rev=single-pve-1",
     }
     for html_name, token in security_http_refs.items():
         if token not in (ROOT / html_name).read_text(encoding="utf-8"):
@@ -2226,7 +2235,7 @@ def main() -> int:
     for token in ('id="getting-started"', 'class="wwz-public-step"'):
         if token not in home:
             errors.append(f'index.html: onboarding missing {token}')
-    for token in ('class="wwz-access-steps"', 'class="wwz-server-choice-info"', 'class="wwz-admin-hub"', 'data-command-centre-jump="zones"'):
+    for token in ('class="wwz-access-steps"', 'data-server-selection-notice', 'class="wwz-admin-hub"', 'data-command-centre-jump="zones"'):
         if token not in dashboard:
             errors.append(f'dashboard.html: missing {token}')
     if not re.search(r"^const WWZ_PWA_VERSION = '[0-9]+[.][0-9]+[.][0-9]+';$", (ROOT / 'sw.js').read_text(encoding='utf-8'), re.MULTILINE):

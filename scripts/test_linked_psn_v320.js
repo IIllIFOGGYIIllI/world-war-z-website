@@ -32,7 +32,7 @@ assert.ok(/const WWZ_PWA_UPDATE_REVISION = '[^']+';/.test(sw));
 assert.ok(sw.includes('./assets/js/dashboard/linked-psn-v320.js?v=3.20.3&rev=psn-alts-4'));
 assert.ok(sw.includes('./assets/css/dashboard/linked-psn-v320.css?v=3.20.0&rev=psn-alts-1'));
 assert.ok(html.includes('data-server-action="restart"'),'Game controls left intact');
-assert.ok(html.includes('data-change-server'),'Server isolation remains');
+assert.ok(html.includes('data-topbar-server-mode') && !html.includes('data-change-server'),'Single PvE identity remains');
 assert.ok(html.includes('policy-account-v318.js'),'Discord policy gate preserved');
 new vm.Script(js);
 

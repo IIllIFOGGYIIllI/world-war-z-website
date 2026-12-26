@@ -1,6 +1,6 @@
 'use strict';
 
-const WWZ_PWA_VERSION = '2.21.12';
+const WWZ_PWA_VERSION = '2.22.0';
 const CACHE_PREFIX = 'wwz-pwa-';
 const WWZ_PWA_CACHE_REVISION = 'community-workflows-1';
 // Public release versions can advance without discarding the bounded map caches.
@@ -8,7 +8,7 @@ const WWZ_PWA_CACHE_REVISION = 'community-workflows-1';
 const WWZ_PWA_CACHE_RELEASE_VERSION = '1.27.0';
 // Bump this token on every deployed website update. Changing sw.js makes installed
 // PWAs/TWAs discover the update and surface the existing "Update Now" flow.
-const WWZ_PWA_UPDATE_REVISION = '2026-12-05-community-outcomes-1';
+const WWZ_PWA_UPDATE_REVISION = '2026-12-26-single-pve-6';
 // Each deployed revision gets a fresh shell/static cache, while the bounded map
 // tile/data caches keep their own independent generations. This ensures an
 // accepted update does not reload stale JS/CSS from a previous PWA release.
@@ -45,7 +45,7 @@ const APP_SHELL = [
   './assets/css/pwa.css?v=1.22.93',
   './assets/css/ui-system.css?v=1.24.0&rev=ops-ui-1',
   './assets/js/pages/home.js?v=1.53.1&rev=companion-nav-1',
-  './assets/js/world-branding.js?v=3.0.1&rev=live-availability-1',
+  './assets/js/world-branding.js?v=3.1.0&rev=single-pve-1',
   './assets/js/pages/companion.js?v=1.53.2&rev=android7-compat-1&copy=plain-1',
   './assets/data/companion-release.json',
   './assets/js/pwa.js?v=1.61.1&rev=companion-nav-1',
@@ -75,7 +75,7 @@ const APP_SHELL = [
   './assets/js/dashboard/getting-started-v323.js?v=3.23.0&rev=player-guide-1',
   './assets/css/dashboard/getting-started-v323.css?v=3.23.0&rev=player-guide-1',
   './assets/js/dashboard/policy-account-v318.js?v=3.19.1&rev=audit-route-1',
-  './assets/js/dashboard/server-context.js?v=3.0.3&rev=topbar-mode-1',
+  './assets/js/dashboard/server-context.js?v=3.1.0&rev=single-pve-1',
   './assets/js/dashboard/shell.js?v=1.25.2&rev=palette-touch-1&pages=78',
   './assets/js/site-refinement.js?v=2.1.1&rev=breadcrumb-fix-1',
   './assets/js/core/cart-deliveries.js?v=2.1.0&checkout=neutral-location-1',

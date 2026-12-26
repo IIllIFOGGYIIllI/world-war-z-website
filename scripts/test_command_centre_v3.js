@@ -57,7 +57,7 @@ assert.ok(dash.includes('data-open-command-search'), 'Original command search st
 assert.ok(shop.includes('<div class="wwz-v3-shop-intro">'), 'Shop hero and server selector recompose');
 assert.ok(dash.includes('Survivor Shop'), 'Remove retired Trader sidebar group');
 assert.ok(!dash.includes('Shop &amp; Trader'), 'No obsolete Trader label');
-assert.ok(shop.includes('data-shop-server-buttons'), 'Server switcher stays scoped');
+assert.ok(!shop.includes('data-shop-server-buttons') && shop.includes('Nasdara PvE Storefront'), 'Storefront has a single PvE destination');
 assert.ok(shop.includes('data-member-shop-catalogue'), 'Live catalogue retained');
 assert.ok(shop.includes('data-member-cart-checkout'), 'Checkout is still wired');
 assert.ok(shop.includes('data-member-rental-cart'), 'Multi-vehicle rentals retained');

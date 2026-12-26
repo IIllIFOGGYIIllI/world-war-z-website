@@ -6,10 +6,8 @@
   const loadingCopy = document.querySelector('[data-gateway-loading-copy]');
   const loginView = document.querySelector('[data-gateway-login-view]');
   const serverView = document.querySelector('[data-gateway-server-view]');
-  const serverGrid = document.querySelector('[data-server-selection-grid]');
   const gatewayNotice = document.querySelector('[data-gateway-notice]');
   const selectionNotice = document.querySelector('[data-server-selection-notice]');
-  const changeServerButton = document.querySelector('[data-change-server]');
   const gatewaySignOutButton = document.querySelector('[data-gateway-sign-out]');
   let availableServers = [];
   let selectedServer = null;
@@ -111,14 +109,21 @@
     }
   };
 
+  const isNasdaraPvE = (entry) => {
+    if (String(entry?.map_key || '').toLowerCase() !== 'badlands') return false;
+    const mode = String(entry.gameplay_mode || entry.selector_label || '').trim().toLowerCase();
+    const name = String(entry.name || entry.discord_name || '');
+    if (mode) return mode === 'pve';
+    if (/\bpvp\b/i.test(name)) return false;
+    return /\bpve\b/i.test(name) || entry.key === 'world-war-z';
+  };
+
   const normalizeServer = (value) => {
     const mapKey = String(value?.map_key || '').trim().toLowerCase();
     const key = String(value?.key || '').trim().toLowerCase();
-    if (!SERVER_KEY_PATTERN.test(key) || mapKey !== 'badlands') return null;
+    if (!SERVER_KEY_PATTERN.test(key) || !isNasdaraPvE(value)) return null;
     const mapName = 'Nasdara';
-    const configuredMode = String(value?.gameplay_mode || '').trim().toLowerCase();
-    const mode = ['pve', 'pvp'].includes(configuredMode) ? configuredMode :
-      (/\bpvp\b/i.test(String(value.name || '')) ? 'pvp' : 'pve');
+    const mode = 'pve';
     return {
       key,
       name: String(value.name || value.discord_name || 'World War Z'),
@@ -225,21 +230,13 @@
       mapNavigation.dataset.navLabel = server.world_size > 0 ? `${server.map_name} Map` : 'Badlands Map Unavailable';
       mapNavigation.setAttribute('aria-disabled', String(server.world_size === 0));
     }
-    // Keep the compact mobile server switcher accurate for both Nasdara worlds.
-    // The same authenticated server selection and its original click handler remain.
-    const topbarMode = changeServerButton?.querySelector('[data-topbar-server-mode]');
-    if (topbarMode) topbarMode.textContent = server.selector_label;
-    if (changeServerButton) {
-      const description = `Change server. Currently Nasdara ${server.selector_label}`;
-      changeServerButton.setAttribute('aria-label', description);
-      changeServerButton.title = description;
-    }
-    changeServerButton?.removeAttribute('hidden');
+    const topbarMode = document.querySelector('[data-topbar-server-mode]');
+    if (topbarMode) topbarMode.textContent = 'PvE';
   };
 
   const selectServer = (server, { restored = false } = {}) => {
     const normalized = normalizeServer(server);
-    if (!normalized || !normalized.available) return false;
+    if (!normalized || !normalized.available || !availableServers.some(entry => entry.key === normalized.key && entry.available)) return false;
     const previousKey = selectedServer?.key || null;
     selectedServer = normalized;
     storeServer(normalized);
@@ -256,124 +253,32 @@
     return true;
   };
 
-  const serverInitials = (server) => server.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'WZ';
-
-  const renderServerCard = (server) => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'wwz-server-card';
-    card.disabled = !server.available;
-    card.setAttribute('aria-label', server.paused
-      ? `Nasdara ${server.selector_label} is temporarily unavailable`
-      : `Open Nasdara ${server.selector_label} server`);
-
-    const heading = document.createElement('div');
-    heading.className = 'wwz-server-card-heading';
-    const icon = document.createElement('span');
-    icon.className = 'wwz-server-icon';
-    const iconImage = document.createElement('img');
-    iconImage.src = server.gameplay_mode === 'pvp' ? 'assets/branding/nasdara-pvp.webp' : 'assets/branding/nasdara-pve.webp';
-    iconImage.alt = '';
-    icon.append(iconImage);
-    const headingCopy = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = server.selector_label;
-    const discord = document.createElement('small');
-    discord.textContent = `World War Z · Nasdara ${server.selector_label}`;
-    headingCopy.append(name, discord);
-    heading.append(icon, headingCopy);
-
-    const body = document.createElement('div');
-    body.className = 'wwz-server-card-body';
-    [
-      ['DayZ World', server.map_name],
-      ['Platform', server.platform],
-      ['Capacity', `${server.player_capacity} slots`],
-      ['Your Access', server.access_level.replace(/^./, (letter) => letter.toUpperCase())]
-    ].forEach(([label, value]) => {
-      const row = document.createElement('div');
-      row.className = 'wwz-server-meta';
-      const rowLabel = document.createElement('span');
-      rowLabel.textContent = label;
-      const rowValue = document.createElement('strong');
-      rowValue.textContent = value;
-      row.append(rowLabel, rowValue);
-      body.append(row);
-    });
-
-    const footer = document.createElement('div');
-    footer.className = 'wwz-server-card-footer';
-    const state = document.createElement('span');
-    state.className = 'wwz-server-live';
-    state.textContent = server.paused ? 'Temporarily unavailable' : (server.available ? '● Available' : 'Unavailable');
-    const enter = document.createElement('span');
-    enter.className = 'wwz-server-enter';
-    enter.textContent = server.paused ? 'Service paused' : (server.available ? 'Select server →' : 'Unavailable');
-    footer.append(state, enter);
-    card.append(heading, body, footer);
-    card.addEventListener('click', () => selectServer(server));
-    return card;
-  };
-
-  const showServerSelection = (servers = availableServers) => {
-    availableServers = servers.map(normalizeServer).filter(Boolean);
-    serverGrid?.replaceChildren(...availableServers.map(renderServerCard));
-    setNotice(
-      selectionNotice,
-      availableServers.some((server) => server.available)
-        ? 'Select an available server. Paused servers remain listed but cannot be opened.'
-        : 'All of your eligible World War Z servers are temporarily unavailable.',
-      availableServers.some((server) => server.available) ? 'info' : 'error'
-    );
+  // Accept only the live authenticated PvE membership. Never reuse a retired wallet.
+  const showServerSelection = () => {
+    if (availableServers.length === 1 && availableServers[0].available) {
+      selectServer(availableServers[0], { restored: true });
+      return;
+    }
+    selectedServer = null;
+    clearStoredServer();
+    setNotice(selectionNotice, availableServers.length === 1
+      ? 'Nasdara PvE is temporarily unavailable pending hosting renewal. Check Discord for updates.'
+      : 'No verified Nasdara PvE membership is available. Join the World War Z PvE Discord and sign in again.', 'error');
     setGatewayView('servers');
   };
 
-  const handleAuthenticated = (payload, { requireSelection = false } = {}) => {
+  const handleAuthenticated = (payload) => {
     availableServers = Array.isArray(payload?.servers)
       ? payload.servers.map(normalizeServer).filter(Boolean)
       : [];
+    const target = availableServers.length === 1 ? availableServers[0] : null;
     const deepLink = readMapDeepLink();
-    // Two servers share the same map; never guess which account, KILLZONE or
-    // economy a map-only deep link intended to open.
-    const matchingDeepLinks = deepLink
-      ? availableServers.filter((server) => server.map_key === deepLink.map_key &&
-          (!deepLink.server_key || server.key === deepLink.server_key))
-      : [];
-    const requested = matchingDeepLinks.length === 1 ? matchingDeepLinks[0] : null;
-    if (requested?.available) {
-      selectServer(requested, { restored: true });
-      return;
-    }
-    const stored = normalizeServer(readStoredServer());
-    const eventParams = new URLSearchParams(location.search);
-    const eventMap = eventParams.get('event_map');
-    const eventServer = eventParams.get('event_server');
-    const eventCandidates = availableServers.filter(server => server.map_key===eventMap && (!eventServer || server.key===eventServer));
-    const eventTarget = eventCandidates.length === 1 ? eventCandidates[0] : null;
-    if (eventTarget?.available) { selectServer(eventTarget, {restored:true}); return; }
-    const restored = stored
-      ? availableServers.find((server) => server.key === stored.key && server.map_key === stored.map_key)
-      : null;
-    // A successful Discord OAuth callback used to force a fresh selector even
-    // when the player explicitly chose PvP immediately before signing in.
-    // Only restore a key that the live /api/auth/me or /complete response
-    // proves belongs to the authenticated member; stale/unauthorised keys
-    // still fall through to the server picker.
-    if (restored?.available) {
-      selectServer(restored, { restored: true });
-      return;
-    }
-    showServerSelection(availableServers);
+    if (deepLink?.server_key && deepLink.server_key !== target?.key) storeMapDeepLink(null);
+    showServerSelection();
   };
 
   const showLogin = ({ unavailable = false } = {}) => {
     selectedServer = null;
-    changeServerButton?.setAttribute('hidden', '');
     setNotice(
       gatewayNotice,
       unavailable
@@ -403,7 +308,6 @@
     });
   };
 
-  changeServerButton?.addEventListener('click', () => showServerSelection());
   gatewaySignOutButton?.addEventListener('click', () => {
     const dashboardSignOut = document.querySelector('[data-sign-out]');
     if (dashboardSignOut instanceof HTMLButtonElement) dashboardSignOut.click();

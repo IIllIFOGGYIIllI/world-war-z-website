@@ -24,7 +24,10 @@
     try {
       const value = JSON.parse(sessionStorage.getItem(SERVER_STORAGE_KEY) || 'null');
       const key = String(value?.key || '').trim().toLowerCase();
-      return SERVER_KEY_PATTERN.test(key) ? key : '';
+      const mode = String(value?.gameplay_mode || value?.selector_label || '').toLowerCase();
+      const name = String(value?.name || value?.discord_name || '');
+      const pve = mode ? mode === 'pve' : !/\bpvp\b/i.test(name) && (/\bpve\b/i.test(name) || key === 'world-war-z');
+      return SERVER_KEY_PATTERN.test(key) && value?.map_key === 'badlands' && pve ? key : '';
     } catch {
       return '';
     }
@@ -58,7 +61,7 @@
 
     const operationalApi = isTrustedApiTarget(target) && !GLOBAL_API_PATHS.has(target.pathname);
     if (operationalApi && !key) {
-      throw new Error('Select a World War Z server before using this feature.');
+      throw new Error('Nasdara PvE access must be verified before using this feature.');
     }
     // Global OAuth endpoints must never receive a server-scoping header.
     // Login/session tokens are shared across PvE and PvP; only operational

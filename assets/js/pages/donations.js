@@ -185,6 +185,14 @@
     return value;
   };
 
+  const isNasdaraPvE = (entry) => {
+    if (String(entry?.map_key || '').toLowerCase() !== 'badlands') return false;
+    const mode = String(entry.gameplay_mode || entry.selector_label || '').trim().toLowerCase();
+    const name = String(entry.name || entry.discord_name || '');
+    if (mode) return mode === 'pve';
+    if (/\bpvp\b/i.test(name)) return false;
+    return /\bpve\b/i.test(name) || entry.key === 'world-war-z';
+  };
   const requestedServerKey = () => {
     try {
       return String(new URLSearchParams(location.search).get('server') || '').trim().toLowerCase();
@@ -530,25 +538,8 @@
   };
 
   const renderServers = () => {
+    if (!elements.serverButtons) return;
     elements.serverButtons.replaceChildren();
-    state.servers.forEach((server) => {
-      const control = button('', 'donation-server-button');
-      const name = document.createElement('strong');
-      name.textContent = server.name || server.map_name || server.key;
-      const detail = document.createElement('small');
-      detail.textContent = `${server.map_name || titleCase(server.map_key)}${server.paused ? ' · Paused' : ''}`;
-      control.append(name, detail);
-      control.classList.toggle('active', server.key === state.server?.key);
-      control.setAttribute('aria-pressed', String(server.key === state.server?.key));
-      control.addEventListener('click', async () => {
-        if (state.loading || server.key === state.server?.key) return;
-        saveServer(server);
-        updateServerQuery(server);
-        renderServers();
-        await loadStorefront();
-      });
-      elements.serverButtons.append(control);
-    });
   };
 
   const statusText = (status) => ({
@@ -794,14 +785,9 @@
   const loadServers = async () => {
     const { response, payload } = await fetchJson(URLS.servers, { headers: { Accept: 'application/json' } });
     if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || 'World War Z server choices could not be loaded.');
-    state.servers = Array.isArray(payload.servers) ? payload.servers : [];
-    const stored = readServer();
-    const requested = requestedServerKey();
-    const selected = state.servers.find((entry) => requested && (String(entry.key || '').toLowerCase() === requested || String(entry.map_key || '').toLowerCase() === requested))
-      || state.servers.find((entry) => entry.key === stored?.key)
-      || state.servers.find((entry) => !entry.paused)
-      || state.servers[0]
-      || null;
+    state.servers = Array.isArray(payload.servers) ? payload.servers.filter(isNasdaraPvE) : [];
+    const selected = state.servers.length === 1 ? state.servers[0] : null;
+    if (!selected) { saveServer(null); throw new Error('Nasdara PvE is unavailable.'); }
     saveServer(selected);
     renderServers();
   };

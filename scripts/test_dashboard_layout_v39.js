@@ -33,7 +33,7 @@ assert.ok(sw.includes('./assets/css/dashboard/shell-v37.css?v=3.7.1&rev=top-offs
 assert.ok(sw.includes('./assets/js/site-refinement.js?v=2.1.1&rev=breadcrumb-fix-1'));
 assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '[^']+';/, 'Missing PWA revision token');
 for(const hook of ['data-raid-damage-controls','data-server-action="restart"',
-  'data-open-command-search','data-sidebar-toggle','data-change-server',
+  'data-open-command-search','data-sidebar-toggle','data-topbar-server-mode',
   'data-view-panel="overview"','data-view-panel="map"']){
   assert.ok(dash.includes(hook),'Protected dashboard hook missing: '+hook);
 }

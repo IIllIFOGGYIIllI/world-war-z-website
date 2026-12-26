@@ -15,6 +15,14 @@
 
   const state = { servers: [], server: null, loading: false };
   const titleCase = (value) => String(value || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const isNasdaraPvE = (entry) => {
+    if (String(entry?.map_key || '').toLowerCase() !== 'badlands') return false;
+    const mode = String(entry.gameplay_mode || entry.selector_label || '').trim().toLowerCase();
+    const name = String(entry.name || entry.discord_name || '');
+    if (mode) return mode === 'pve';
+    if (/\bpvp\b/i.test(name)) return false;
+    return /\bpve\b/i.test(name) || entry.key === 'world-war-z';
+  };
   const readStoredServer = () => {
     try { return JSON.parse(sessionStorage.getItem(SERVER_KEY) || 'null'); } catch { return null; }
   };
@@ -29,7 +37,7 @@
   const updateAddress = (server) => {
     if (!server) return;
     const url = new URL(location.href);
-    url.searchParams.set('server', String(server.map_key || server.key || '').toLowerCase());
+    url.searchParams.delete('server');
     history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
   };
   const setStatus = (message, hidden = false) => {
@@ -41,28 +49,6 @@
   const renderServers = () => {
     if (!serverButtons) return;
     serverButtons.replaceChildren();
-    state.servers.forEach((server) => {
-      const control = document.createElement('button');
-      control.type = 'button';
-      control.className = 'rules-server-button';
-      const name = document.createElement('strong');
-      name.textContent = server.map_name || server.name || titleCase(server.map_key) || server.key;
-      const detail = document.createElement('small');
-      detail.textContent = server.paused ? 'Registered · currently paused' : 'Live server';
-      control.append(name, detail);
-      const active = server.key === state.server?.key;
-      control.classList.toggle('active', active);
-      control.setAttribute('aria-pressed', String(active));
-      control.disabled = state.loading;
-      control.addEventListener('click', async () => {
-        if (state.loading || active) return;
-        saveServer(server);
-        updateAddress(server);
-        renderServers();
-        await loadRules();
-      });
-      serverButtons.append(control);
-    });
   };
 
   const renderRules = (payload) => {
@@ -124,14 +110,9 @@
       const response = await fetch(URLS.servers, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || 'World War Z server choices could not be loaded.');
-      state.servers = Array.isArray(payload.servers) ? payload.servers : [];
-      const requested = requestedServer();
-      const stored = readStoredServer();
-      const selected = state.servers.find((entry) => String(entry.key).toLowerCase() === requested || String(entry.map_key).toLowerCase() === requested)
-        || state.servers.find((entry) => entry.key === stored?.key)
-        || state.servers.find((entry) => !entry.paused)
-        || state.servers[0]
-        || null;
+      state.servers = Array.isArray(payload.servers) ? payload.servers.filter(isNasdaraPvE) : [];
+      const selected = state.servers.length === 1 ? state.servers[0] : null;
+      if (!selected) saveServer(null);
       if (!selected) throw new Error('No World War Z server is currently available.');
       saveServer(selected);
       updateAddress(selected);
