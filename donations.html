@@ -9,7 +9,7 @@
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
 <meta content="WWZ Donations" name="apple-mobile-web-app-title"/>
-<meta content="Support the World War Z DayZ PlayStation community, now featuring Nasdara PvE and Full PvP." name="description"/>
+<meta content="Support the World War Z DayZ PlayStation community, supporting Nasdara PvE." name="description"/>
 <title>Support World War Z | Donations</title>
 <link href="manifest.webmanifest" rel="manifest"/>
 <link href="assets/favicon.png?v=nasdara-community-1" rel="icon"/>
@@ -25,7 +25,7 @@
 <link href="assets/css/sitewide-experience.css?v=2.0.1&amp;rev=site-qol-1" rel="stylesheet"/>
 <meta property="og:site_name" content="World War Z">
 <meta property="og:title" content="World War Z | Community Support">
-<meta property="og:description" content="Support the World War Z DayZ PlayStation community, now featuring Nasdara PvE and Full PvP.">
+<meta property="og:description" content="Support the World War Z DayZ PlayStation community, supporting Nasdara PvE.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://iillifoggyiilli.github.io/world-war-z-website/donations.html">
 <meta property="og:image" content="https://iillifoggyiilli.github.io/world-war-z-website/assets/maps/nasdara/preview.jpg?v=wwz-nasdara-1">
@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="World War Z Badlands — calibrated Nasdara satellite terrain and roads">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="World War Z | Community Support">
-<meta name="twitter:description" content="Support the World War Z DayZ PlayStation community, now featuring Nasdara PvE and Full PvP.">
+<meta name="twitter:description" content="Support the World War Z DayZ PlayStation community, supporting Nasdara PvE.">
 <meta name="twitter:image" content="https://iillifoggyiilli.github.io/world-war-z-website/assets/maps/nasdara/preview.jpg?v=wwz-nasdara-1">
 <meta name="twitter:image:alt" content="World War Z Badlands — calibrated Nasdara satellite terrain and roads">
 <link rel="stylesheet" href="assets/css/site-refinement.css?v=2.1.0&amp;rev=sitewide-ui-1"/>
@@ -56,7 +56,7 @@
 <div><p class="panel-kicker">Optional community support</p><h1>Support World War Z</h1><p data-donation-intro>Help fund the lifetime of the World War Z server through optional items and packages.</p><div class="donation-hero-actions"><a class="primary-action" href="#packages">View Packages</a><a class="secondary-action" href="#orders">Track My Orders</a></div></div>
 <div class="donation-hero-card"><span>100%</span><strong>Community Server Support</strong><p>Payments are processed externally through the payment methods configured by World War Z. The website never collects card details.</p></div>
 </section>
-<section class="panel donation-server-panel" aria-label="Server selection"><div><p class="panel-kicker">Purchase destination</p><h2>Select World War Z Server</h2><p>Donation orders and fulfilment are isolated to the selected DayZ server.</p></div><div class="donation-server-buttons" data-donation-server-buttons></div></section>
+<section class="panel donation-server-panel" aria-label="Support Nasdara PvE"><div><p class="panel-kicker">World War Z</p><h2>Support Nasdara PvE</h2><p>All donations are completely optional and appreciated. Tracked orders are for Nasdara PvE only and require the live backend.</p></div></section>
 <div class="security-notice compact-notice donation-store-notice"><span aria-hidden="true">✓</span><div class="donation-currency-copy"><strong>AUD remains authoritative</strong><p>Choose a display currency to see approximate local prices. Orders and payments remain recorded in Australian dollars; PayPal/Nitrado may apply their own final conversion rate or fees.</p></div><label class="donation-currency-picker"><span>View prices in</span><select data-donation-currency aria-label="Display currency"><option value="AUD">AUD — Australian Dollar</option></select><small data-donation-currency-status>Loading live exchange rates…</small></label></div><section class="panel donation-workflow-overview" aria-labelledby="donation-workflow-title"><div class="panel-heading"><div><p class="panel-kicker">Tracked from checkout to completion</p><h2 id="donation-workflow-title">How Donation Orders Work</h2></div><span class="validation-pass">Protected workflow</span></div><ol class="donation-workflow-steps"><li><span>1</span><div><strong>Create WWZ order</strong><small>One server-scoped order and private purchase ticket are created. Safe checkout retries reuse the same order.</small></div></li><li><span>2</span><div><strong>Pay externally</strong><small>Complete payment using the configured PayPal/Nitrado provider. WWZ never receives card details.</small></div></li><li><span>3</span><div><strong>Submit proof</strong><small>Return here with the transaction/reference details so an Admin can verify payment.</small></div></li><li><span>4</span><div><strong>Fulfilment</strong><small>Approved automatic and manual benefits are tracked individually until the order is complete.</small></div></li></ol></section>
 <section class="donation-section" id="packages"><div class="view-heading donation-section-heading"><div><p class="breadcrumb">Support / Packages</p><h2>Donator Packages</h2><p>Bundled server perks with a single tracked order and fulfilment checklist.</p></div><button class="secondary-action compact-action" data-donation-refresh type="button">Refresh Catalogue</button></div><div class="donation-card-grid donation-package-grid" data-donation-packages></div><p class="empty-state" data-donation-packages-empty hidden>No donation packages are currently available.</p></section>
 <section class="donation-section" id="items"><div class="view-heading donation-section-heading"><div><p class="breadcrumb">Support / Single items</p><h2>Single Item Purchases</h2><p>Choose individual DayZ perks, base services or Discord currency.</p></div></div><div data-donation-categories></div><p class="empty-state" data-donation-items-empty hidden>No donation items are currently available.</p></section>
@@ -73,7 +73,7 @@
 <button class="primary-action wide" data-donation-checkout-confirm type="submit">Create Order &amp; Continue</button><button class="dialog-cancel" data-donation-checkout-cancel type="button">Cancel</button>
 </form></dialog>
 <script defer src="assets/js/core/http.js?v=1.41.1&rev=dual-nasdara-auth-1"></script>
-<script defer src="assets/js/pages/donations.js?v=1.48.0&amp;rev=server-payment-link-1"></script>
+<script defer src="assets/js/pages/donations.js?v=1.49.0&amp;rev=single-pve-1"></script>
 <script defer src="assets/js/pwa.js?v=1.61.1&rev=companion-nav-1"></script>
 <script defer src="assets/js/ui-system.js?v=2.0.1&rev=nav-dedupe-1"></script>
 <script defer src="assets/js/site-refinement.js?v=2.1.1&amp;rev=breadcrumb-fix-1"></script>

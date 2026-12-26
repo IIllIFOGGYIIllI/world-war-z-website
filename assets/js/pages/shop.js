@@ -48,6 +48,14 @@ const state = {
   bankBalance: 0
 };
 
+const isNasdaraPvE = (entry) => {
+  if (String(entry?.map_key || '').toLowerCase() !== 'badlands') return false;
+  const mode = String(entry.gameplay_mode || entry.selector_label || '').trim().toLowerCase();
+  const name = String(entry.name || entry.discord_name || '');
+  if (mode) return mode === 'pve';
+  if (/\bpvp\b/i.test(name)) return false;
+  return /\bpve\b/i.test(name) || entry.key === 'world-war-z';
+};
 const readSelectedServer = () => {
   try { return JSON.parse(sessionStorage.getItem(SERVER_KEY) || 'null'); } catch { return null; }
 };
@@ -59,9 +67,8 @@ const saveSelectedServer = (server) => {
   } catch {}
 };
 const acceptServerContext = (payload) => {
-  const servers = Array.isArray(payload?.servers) ? payload.servers : [];
-  const stored = readSelectedServer();
-  const server = servers.find((entry) => entry?.key === stored?.key) || null;
+  const servers = Array.isArray(payload?.servers) ? payload.servers.filter(isNasdaraPvE) : [];
+  const server = servers.length === 1 ? servers[0] : null;
   if (!server || !['chernarus', 'livonia', 'badlands'].includes(String(server.map_key || '').toLowerCase())) return;
   saveSelectedServer(server);
   const mapName = String(server.map_name || (server.map_key === 'livonia' ? 'Livonia' : server.map_key === 'badlands' ? 'Badlands' : 'Chernarus'));
@@ -339,57 +346,14 @@ const fetchJson = (url, options = {}, timeoutMs = 15_000) =>
   window.WWZHttp.json(url, options, timeoutMs);
 const authHeaders = (extra = {}) => ({ Accept: 'application/json', ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...extra });
 const renderServerChoices = () => {
-  if (!elements.serverButtons) return;
-  elements.serverButtons.replaceChildren();
-  state.servers.forEach((server) => {
-    const control = document.createElement('button');
-    control.type = 'button';
-    control.className = 'shop-server-button';
-    const name = document.createElement('strong');
-    const mode = shopServerMode(server);
-    name.textContent = server.map_key === 'badlands'
-      ? `Nasdara ${mode === 'pvp' ? 'PvP' : 'PvE'}`
-      : server.map_name || server.name || titleCase(server.map_key) || server.key;
-    const detail = document.createElement('small');
-    detail.textContent = `${server.paused ? 'Paused' : 'Live'} · ${mode === 'pvp' ? 'Full PvP' : 'PvE'} · isolated shop`;
-    control.append(name, detail);
-    const active = server.key === state.server?.key;
-    control.classList.toggle('active', active);
-    control.setAttribute('aria-pressed', String(active));
-    control.disabled = state.loading || Boolean(server.paused);
-    control.addEventListener('click', async () => {
-      if (state.loading || server.paused || server.key === state.server?.key) return;
-      if (checkoutMapInstance) {
-        checkoutMapInstance.destroy?.();
-        checkoutMapInstance = null;
-      }
-      closeRentalMapPicker();
-      saveSelectedServer(server);
-      state.locations = [];
-      state.orders = [];
-      state.rentalPortfolio = { rentals: [], summary: {} };
-      loadCart();
-      rentalCart.setServer(server);
-      acceptServerContext({ servers: state.servers });
-      renderServerChoices();
-      renderOrders();
-      await loadRestartStatus();
-      await loadShop();
-    });
-    elements.serverButtons.append(control);
-  });
+  if (elements.serverButtons) elements.serverButtons.replaceChildren();
 };
 const loadServerChoices = async () => {
   const { response, payload } = await fetchJson(URLS.servers, { headers: { Accept: 'application/json' } });
   if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || 'World War Z server choices could not be loaded.');
-  state.servers = Array.isArray(payload.servers) ? payload.servers : [];
-  const stored = readSelectedServer();
-  const requested = String(new URLSearchParams(location.search).get('server') || '').trim().toLowerCase();
-  const selected = state.servers.find((entry) => String(entry.key).toLowerCase() === requested || String(entry.map_key).toLowerCase() === requested)
-    || state.servers.find((entry) => entry.key === stored?.key)
-    || state.servers.find((entry) => !entry.paused)
-    || state.servers[0]
-    || null;
+  state.servers = Array.isArray(payload.servers) ? payload.servers.filter(isNasdaraPvE) : [];
+  const selected = state.servers.length === 1 ? state.servers[0] : null;
+  if (!selected) saveSelectedServer(null);
   if (!selected) throw new Error('No World War Z shop server is currently available.');
   saveSelectedServer(selected);
   loadCart();
