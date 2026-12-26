@@ -13,10 +13,18 @@
   const rulesHost = document.querySelector('[data-flags-rules]');
   if (!host) return;
   const state = { servers: [], server: null, flags: [], summary: {}, rules: [], loading: false };
+  const isNasdaraPvE = (entry) => {
+    if (String(entry?.map_key || '').toLowerCase() !== 'badlands') return false;
+    const mode = String(entry.gameplay_mode || entry.selector_label || '').trim().toLowerCase();
+    const name = String(entry.name || entry.discord_name || '');
+    if (mode) return mode === 'pve';
+    if (/\bpvp\b/i.test(name)) return false;
+    return /\bpve\b/i.test(name) || entry.key === 'world-war-z';
+  };
   const readStoredServer = () => { try { return JSON.parse(sessionStorage.getItem(SERVER_KEY) || 'null'); } catch { return null; } };
-  const saveServer = (server) => { state.server = server || null; try { if (server) sessionStorage.setItem(SERVER_KEY, JSON.stringify(server)); } catch {} };
+  const saveServer = (server) => { state.server = server || null; try { if (server) sessionStorage.setItem(SERVER_KEY, JSON.stringify(server)); else sessionStorage.removeItem(SERVER_KEY); } catch {} };
   const requestedServer = () => String(new URLSearchParams(location.search).get('server') || '').trim().toLowerCase();
-  const updateAddress = (server) => { if (!server) return; const url = new URL(location.href); url.searchParams.set('server', String(server.map_key || server.key || '').toLowerCase()); history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`); };
+  const updateAddress = (server) => { if (!server) return; const url = new URL(location.href); url.searchParams.delete('server'); history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`); };
   const initials = (name) => String(name || 'FLAG').replace(/\([^)]*\)/g, '').split(/\s+/).filter(Boolean).slice(0,2).map((part) => part[0]?.toUpperCase() || '').join('') || 'F';
   const DAYZ_FLAG_IMAGE_BASE = 'https://dayz-store.ru/wp-content/uploads/images/large';
   const DAYZ_FLAG_IMAGE_CLASSES = Object.freeze({
@@ -70,14 +78,7 @@
   const setStatus = (message, hidden = false) => { if (!status) return; status.hidden = hidden; if (!hidden) status.textContent = message; };
   const renderServers = () => {
     if (!serverButtons) return; serverButtons.replaceChildren();
-    state.servers.forEach((server) => {
-      const control = document.createElement('button'); control.type = 'button'; control.className = 'flags-server-button';
-      const name = document.createElement('strong'); name.textContent = server.map_name || server.name || server.key;
-      const detail = document.createElement('small'); detail.textContent = server.paused ? 'Registered · currently paused' : 'Independent claims';
-      control.append(name, detail); const active = server.key === state.server?.key; control.classList.toggle('active', active); control.setAttribute('aria-pressed', String(active)); control.disabled = state.loading;
-      control.addEventListener('click', async () => { if (state.loading || active) return; saveServer(server); updateAddress(server); renderServers(); await loadFlags(); });
-      serverButtons.append(control);
-    });
+
   };
   const statusLabel = (item) => {
     if (item.reserved) return ['reserved', 'Reserved'];
@@ -119,7 +120,7 @@
   search?.addEventListener('input', renderFlags); filter?.addEventListener('change', renderFlags);
   const initialise = async () => {
     setStatus('Loading World War Z servers…');
-    try { const response = await fetch(URLS.servers, { headers: { Accept: 'application/json' }, cache: 'no-store' }); const payload = await response.json().catch(() => ({})); if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || 'Server choices unavailable.'); state.servers = Array.isArray(payload.servers) ? payload.servers : []; const requested = requestedServer(); const stored = readStoredServer(); const selected = state.servers.find((entry) => String(entry.key).toLowerCase() === requested || String(entry.map_key).toLowerCase() === requested) || state.servers.find((entry) => entry.key === stored?.key) || state.servers.find((entry) => !entry.paused) || state.servers[0] || null; if (!selected) throw new Error('No World War Z server is currently available.'); saveServer(selected); updateAddress(selected); renderServers(); await loadFlags(); }
+    try { const response = await fetch(URLS.servers, { headers: { Accept: 'application/json' }, cache: 'no-store' }); const payload = await response.json().catch(() => ({})); if (!response.ok || payload.status !== 'ok') throw new Error(payload.message || 'Server choices unavailable.'); state.servers = Array.isArray(payload.servers) ? payload.servers.filter(isNasdaraPvE) : []; const selected = state.servers.length === 1 ? state.servers[0] : null; if (!selected) { saveServer(null); throw new Error('Nasdara PvE is unavailable.'); } saveServer(selected); updateAddress(selected); renderServers(); await loadFlags(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Flag claims are temporarily unavailable.'); }
   };
   initialise();
