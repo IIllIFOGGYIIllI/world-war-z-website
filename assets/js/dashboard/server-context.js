@@ -132,7 +132,7 @@
       map_key: mapKey,
       map_name: mapName,
       gameplay_mode: mode,
-      selector_label: mode === 'pvp' ? 'PvP' : 'PvE',
+      selector_label: 'PvE',
       world_size: 16384,
       platform: String(value.platform || 'PlayStation 4 & 5'),
       player_capacity: Math.max(1, Math.trunc(Number(value.player_capacity) || 26)),
@@ -181,9 +181,7 @@
   const updateDashboardLabels = (server) => {
     // Brand the authenticated dashboard with the selected *server*, never with
     // the shared Nasdara map key (PvE and PvP use the same map).
-    const selectedLogo = server.gameplay_mode === 'pvp'
-      ? 'assets/branding/nasdara-pvp.webp?v=3.0.0'
-      : 'assets/branding/nasdara-pve.webp?v=3.0.0';
+    const selectedLogo = 'assets/branding/nasdara-pve.webp?v=3.0.0';
     document.querySelectorAll('[data-wwz-selected-server-logo]').forEach((image) => {
       image.src = selectedLogo;
       image.alt = `World War Z Nasdara ${server.selector_label} logo`;

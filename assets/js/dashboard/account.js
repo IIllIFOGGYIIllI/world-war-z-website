@@ -1069,7 +1069,7 @@ const showNextLiveCheck = () => {
     : navigator.onLine === false
       ? 'Offline — website status checks resume when connected.'
       : !liveStatusServerKey()
-        ? 'Select a server to start website status checks.'
+        ? 'Sign in to start website status checks.'
         : liveStatusNextCheckAt
           ? `Next website status check in ${Math.max(0, Math.ceil((liveStatusNextCheckAt - Date.now()) / 1000))}s · DayZ data may update separately.`
           : 'Connecting to your selected server…';
@@ -1198,7 +1198,7 @@ if (!document.hidden) void refreshLiveStatus();
     fillRoles([], { auto_detect_role: true });
     if (nicknameToggle) nicknameToggle.checked = false;
     if (serverName) serverName.textContent =
-      String(window.WWZServerContext?.getSelectedServer?.()?.name || 'Select a server');
+      String(window.WWZServerContext?.getSelectedServer?.()?.name || 'Nasdara PvE');
     if (verifiedCount) verifiedCount.textContent = '—';
     if (memberCount) memberCount.textContent = '—';
     if (activeRole) activeRole.textContent = 'Not verified';

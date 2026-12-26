@@ -642,7 +642,7 @@
       tone,
     }));
 
-    root.querySelector('[data-my-wwz-world-state]').textContent = `${server.map_name || 'Nasdara'} · ${server.gameplay_mode === 'pvp' ? 'PvP' : 'PvE'}`;
+    root.querySelector('[data-my-wwz-world-state]').textContent = `Nasdara · PvE`;
     body.append(empty('Nasdara world intelligence', 'Your selected server uses the shared Nasdara map. Player history and server-specific records remain separate.'));
     if (snapshot.failures.some((item) => item.key === 'world')) body.append(empty('Live world intelligence unavailable', 'Your private account cards remain current; live world data will retry automatically.'));
   };
@@ -799,7 +799,7 @@
 
   const collect = async () => {
     const server = selectedServer();
-    if (!server) throw new Error('Select a World War Z server first.');
+    if (!server) throw new Error('Sign in to Nasdara PvE first.');
     const calls = {
       home: requestJson(API.home, { auth: true }),
       status: requestJson(API.status),
@@ -851,7 +851,7 @@
     if (!token()) { renderGuest(); return; }
     if (!selectedServer()) {
       overviewPanel.classList.remove('member-home-ready');
-      setMessage('Select a World War Z server to load your personal command centre.', 'info');
+      setMessage('Sign in to load your Nasdara PvE command centre.', 'info');
       return;
     }
 

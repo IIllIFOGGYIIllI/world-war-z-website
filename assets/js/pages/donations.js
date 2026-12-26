@@ -390,7 +390,7 @@
       return;
     }
     if (!state.server) {
-      showPageError('Select a World War Z server before creating an order.');
+      showPageError('Sign in to Nasdara PvE before creating an order.');
       return;
     }
     if (state.server.paused) {
