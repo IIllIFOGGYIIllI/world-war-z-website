@@ -16,10 +16,17 @@ assert(js.includes('volumeLabels') && js.includes('document.createElement'), 'Sa
 assert(!/fetch\s*\(|XMLHttpRequest/.test(js.slice(js.indexOf('const renderVolume'), js.indexOf('const renderExportOptions'))), 'Renderer must never make extra network calls');
 assert(js.includes('No files were changed or deleted.'), 'Prominent storage safety notice');
 assert(css.includes('.data-volume-row') && css.includes('.data-adm-row'), 'Responsive volume and ADM styles');
-assert(lazy.includes('data-management.js?v=1.39.0&rev=data-management-1&authfix=nasdara-2&storage=2'));
+assert(lazy.includes('data-management.js?v=1.39.1&rev=data-management-1&authfix=nasdara-2&storage=2&archive=1'));
 assert(lazy.includes('data-management.css?v=1.39.0&rev=data-management-1&storage=2'));
 assert(html.includes('assets/js/dashboard/lazy-assets.js?v=2.8.6'));
 assert(html.includes('storage=2'), 'Dashboard lazy loader URL must refresh');
 assert.match(sw, /const WWZ_PWA_UPDATE_REVISION = '\d{4}-\d{2}-\d{2}-[a-z0-9-]+';/);
+assert(html.includes('data-data-retired-archive-panel hidden'));
+assert(html.includes('data-data-retired-confirm') && html.includes('data-data-create-retired-archive'));
+assert(js.includes('data?.retired_archive_available !== true'));
+assert(js.includes("action: 'archive_retired_pvp', confirmation"));
+assert(js.includes("item.scope !== 'retired_database'"));
+assert(js.includes('Retired PvP Archive #'));
+assert(html.includes('archive=1') && sw.includes('retired-pvp-archive-1'));
 new (require('node:vm').Script)(js, { filename: 'data-management.js' });
 console.log('PASS: Owner-only Railway volume and ADM allocation breakdown, no deletion controls, updated PWA assets');
