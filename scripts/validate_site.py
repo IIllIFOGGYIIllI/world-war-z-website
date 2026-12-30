@@ -749,7 +749,7 @@ def validate_final_parity_polish(errors: list[str]) -> None:
             errors.append(f"data-management.css: missing layout guard: {token}")
     for token in (
         "ensureDataManagement",
-        "assets/js/dashboard/data-management.js?v=1.39.1&rev=data-management-1&authfix=nasdara-2&storage=2&archive=1",
+        "assets/js/dashboard/data-management.js?v=1.39.2&rev=data-management-1&authfix=nasdara-2&storage=2&archive=1&retire=1",
         "assets/css/dashboard/data-management.css?v=1.39.0&rev=data-management-1",
     ):
         if token not in action_lazy:

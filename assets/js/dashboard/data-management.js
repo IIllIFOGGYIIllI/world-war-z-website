@@ -356,6 +356,8 @@
     payload = data;
     const archivePanel = select('[data-data-retired-archive-panel]');
     if (archivePanel) archivePanel.hidden = data?.retired_archive_available !== true;
+    const removeControls = select('[data-data-retired-remove-controls]');
+    if (removeControls) removeControls.hidden = data?.retired_source_removal_supported !== true || data?.retired_archive_available !== true || !(data?.backups || []).some(item => item.scope === 'retired_database' && item.integrity_status === 'verified');
     renderHealth(data);
     renderVolume(data?.volume_inventory);
     renderExportOptions(data);
@@ -413,6 +415,39 @@
     try {
       await action({ action: 'archive_retired_pvp', confirmation }, 'Retired archive created.');
       if (field) field.value = '';
+    } catch (error) { showMessage(error.message, 'error'); }
+    finally { setBusy(false); }
+  });
+  select('[data-data-remove-retired-source]')?.addEventListener('click', async () => {
+    if (busy || payload?.retired_source_removal_supported !== true || payload?.retired_archive_available !== true) return;
+    const field = select('[data-data-retired-remove-confirm]');
+    const confirmation = field?.value || '';
+    if (confirmation.trim().toUpperCase() !== 'REMOVE RETIRED PVP SOURCE') {
+      showMessage('Type REMOVE RETIRED PVP SOURCE to confirm permanent removal of the retired original.', 'error');
+      field?.focus();
+      return;
+    }
+    const fileField = select('[data-data-retired-file]');
+    const file = fileField?.files?.[0];
+    if (!file || !window.crypto?.subtle) {
+      showMessage('Select your downloaded archive using a secure browser connection.', 'error');
+      return;
+    }
+    const candidates = (payload?.backups || []).filter(item => item.scope === 'retired_database' && item.integrity_status === 'verified' && Number(item.size_bytes) === file.size);
+    if (!candidates.length || file.size > 256 * 1024 * 1024) {
+      showMessage('The selected file size does not match a supported verified retired archive.', 'error');
+      return;
+    }
+    setBusy(true, 'Verifying your downloaded archive locally…');
+    try {
+      const digest = await window.crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+      const checksum = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      const matched = candidates.find(item => String(item.sha256 || '').toLowerCase() === checksum);
+      if (!matched) throw new Error('Downloaded file checksum does not match a verified archive. Nothing was removed.');
+      if (!window.confirm('Your downloaded archive matches. Permanently remove only the retired PvP original from Railway? The verified archive will remain.')) return;
+      await action({ action: 'remove_retired_pvp_source', artifact_id: matched.id, downloaded_sha256: checksum, confirmation }, 'Retired PvP source removed.');
+      if (field) field.value = '';
+      if (fileField) fileField.value = '';
     } catch (error) { showMessage(error.message, 'error'); }
     finally { setBusy(false); }
   });
