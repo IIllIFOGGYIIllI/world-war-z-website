@@ -28,15 +28,15 @@ jobs:
 
     steps:
       - name: Checkout website
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -132,7 +132,7 @@ jobs:
 
       - name: Upload debug APK
         if: ${{ env.WWZ_ANDROID_KEYSTORE_BASE64 == '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wwz-companion-v${{ env.WWZ_COMPANION_VERSION }}-debug
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
@@ -291,7 +291,7 @@ jobs:
 
       - name: Upload signed Android release
         if: ${{ env.WWZ_ANDROID_KEYSTORE_BASE64 != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: wwz-companion-v${{ env.WWZ_COMPANION_VERSION }}-android
           path: ${{ env.WWZ_RELEASE_ROOT }}

@@ -11,6 +11,7 @@
   const ACTION_URL = `${DASHBOARD_API_BASE}/api/owner/data/action`;
   const DOWNLOAD_URL = (id) => `${DASHBOARD_API_BASE}/api/owner/data/artifact/${Number(id)}/download`;
   const BACKUP_CONFIRMATION = 'BACKUP ALL SERVERS';
+  const RETIRED_CONFIRMATION = 'ARCHIVE RETIRED PVP';
   const select = (query) => root.querySelector(query);
   const message = select('[data-data-message]');
   const refreshButton = select('[data-data-refresh]');
@@ -137,14 +138,14 @@
     set('[data-data-export-retention]', data?.retention?.exports_days ?? '—');
     set('[data-data-restore-message]', data?.restore?.message || 'Offline restore safeguards are active.');
     const schemaMatches = Boolean(data?.restore?.latest_backup_schema_matches);
-    const hasBackups = Array.isArray(data?.backups) && data.backups.length > 0;
+    const hasBackups = Array.isArray(data?.backups) && data.backups.some(item => item.scope !== 'retired_database');
     const schemaText = !hasBackups ? 'No backup yet' : (schemaMatches ? 'Schema matches live' : 'Schema differs from live');
     set('[data-data-schema-state]', schemaText);
     const schemaElement = select('[data-data-schema-state]');
     if (schemaElement) schemaElement.dataset.state = !hasBackups ? 'none' : (schemaMatches ? 'match' : 'mismatch');
     const restoreState = select('[data-data-restore-state]');
     if (restoreState) restoreState.textContent = data?.restore?.latest_backup_verified ? 'Verified backup ready' : 'Protected';
-    set('[data-data-scope-notice]', data?.backup_scope_notice || 'Raw backups are global; logical exports are server-scoped.');
+    set('[data-data-scope-notice]', 'SQLite backups cover the selected physical database. Retired archives are separate; logical exports are server-scoped.');
   };
 
   const volumeLabels = Object.freeze({
@@ -203,7 +204,7 @@
     const labels = Object.freeze({
       legacy_database: 'Legacy Database',
       nasdara_pve_database: 'Nasdara PvE',
-      nasdara_pvp_database: 'Nasdara Full PvP'
+      nasdara_pvp_database: 'Retired PvP Archive Source'
     });
     const entries = (Array.isArray(layout) ? layout : [])
       .filter((entry) => Object.hasOwn(labels, String(entry?.database || '')));
@@ -271,14 +272,14 @@
       const title = document.createElement('td');
       const strong = document.createElement('strong');
       const code = document.createElement('code');
-      strong.textContent = `Backup #${item.id}`;
+      strong.textContent = item.scope === 'retired_database' ? `Retired PvP Archive #${item.id}` : `Backup #${item.id}`;
       code.textContent = String(item.sha256 || '').slice(0, 12);
       title.append(strong, document.createElement('br'), code);
       const created = document.createElement('td'); created.textContent = timeLabel(item.created_at);
       const size = document.createElement('td'); size.textContent = friendlyBytes(item.size_bytes);
       const integrity = document.createElement('td');
       const pill = document.createElement('span'); pill.className = 'data-integrity-pill'; pill.dataset.state = item.integrity_status; pill.textContent = item.integrity_status === 'verified' ? '✓ Verified' : '⚠ Check'; integrity.append(pill);
-      const schema = document.createElement('td'); schema.textContent = item.schema_hash === liveSchemaHash ? 'Matches live' : 'Different';
+      const schema = document.createElement('td'); schema.textContent = item.scope === 'retired_database' ? 'Retired database' : (item.schema_hash === liveSchemaHash ? 'Matches live' : 'Different');
       const actions = document.createElement('td'); actions.className = 'data-artifact-actions';
       actions.append(
         button('Download', () => download(item)),
@@ -353,6 +354,8 @@
 
   const render = (data) => {
     payload = data;
+    const archivePanel = select('[data-data-retired-archive-panel]');
+    if (archivePanel) archivePanel.hidden = data?.retired_archive_available !== true;
     renderHealth(data);
     renderVolume(data?.volume_inventory);
     renderExportOptions(data);
@@ -394,6 +397,22 @@
     try {
       await action({ action: 'create_backup', reason, confirmation }, 'Database backup created.');
       if (select('[data-data-backup-confirm]')) select('[data-data-backup-confirm]').value = '';
+    } catch (error) { showMessage(error.message, 'error'); }
+    finally { setBusy(false); }
+  });
+  select('[data-data-create-retired-archive]')?.addEventListener('click', async () => {
+    if (busy || payload?.retired_archive_available !== true) return;
+    const field = select('[data-data-retired-confirm]');
+    const confirmation = field?.value || '';
+    if (confirmation.trim().toUpperCase() !== RETIRED_CONFIRMATION) {
+      showMessage(`Type ${RETIRED_CONFIRMATION} to confirm this retired database archive.`, 'error');
+      field?.focus();
+      return;
+    }
+    setBusy(true, 'Creating and verifying the retired PvP archive…');
+    try {
+      await action({ action: 'archive_retired_pvp', confirmation }, 'Retired archive created.');
+      if (field) field.value = '';
     } catch (error) { showMessage(error.message, 'error'); }
     finally { setBusy(false); }
   });
