@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const firstDay=Date.UTC(2026,10,6),day=86400000;
+// One-off owner-approved cancellation, matching the bot's Sydney calendar.
+const skippedRaidDay=Date.UTC(2027,0,1),skippedWipeDay=skippedRaidDay+3*day;
 const timeZone='Australia/Sydney';
 const dtf=new Intl.DateTimeFormat('en-GB',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const sydneyAtHour=(utcCalendarDay,hour)=>{
@@ -20,7 +22,7 @@ const forServer=(server,now=Date.now(),count=12)=>{
   const rows=[];
   for(let i=index;rows.length<count;i++){
     const fri=firstDay+i*14*day,start=sydneyEvening(fri),end=sydneyEvening(fri+2*day);
-    if(end.getTime()<now)continue;
+    if(fri===skippedRaidDay||end.getTime()<now)continue;
     rows.push({id:-100000-i,title:'💥 FORTNIGHTLY RAID WEEKEND',category:'Raid Weekend',event_type:'raid_weekend',
       starts_at:start.toISOString(),ends_at:end.toISOString(),map_key:'badlands',status:'scheduled',
       lifecycle_state:'Published schedule',virtual_raid_weekend:true,visibility:'public',
@@ -44,7 +46,7 @@ const vehicleWipesForServer=(server,now=Date.now(),count=12)=>{
   for(let i=index;rows.length<count;i++){
     const monday=firstMonday+i*14*day,start=sydneyMorning(monday);
     const end=new Date(start.getTime()+30*60000);
-    if(end.getTime()<=now)continue;
+    if(monday===skippedWipeDay||end.getTime()<=now)continue;
     const mode=String(server.gameplay_mode).toUpperCase();
     rows.push({id:-200000-i,title:'🚗 PLANNED VEHICLE WIPE — POST-RAID',category:'Server Maintenance',
       event_type:'vehicle_wipe',starts_at:start.toISOString(),ends_at:end.toISOString(),
@@ -59,9 +61,8 @@ const vehicleWipesForServer=(server,now=Date.now(),count=12)=>{
   return rows;
 };
 const mergeEvents=(events,server,now=Date.now())=>{
-  const existing=Array.isArray(events)?events:[];
+  const input=Array.isArray(events)?events:[];
   const planned=[...forServer(server,now),...vehicleWipesForServer(server,now)];
-  if(!planned.length)return existing;
   const localDay=e=>{
     const stamp=new Date(e.starts_at||'');
     if(Number.isNaN(stamp.getTime()))return String(e.starts_at||'').slice(0,10);
@@ -69,6 +70,9 @@ const mergeEvents=(events,server,now=Date.now())=>{
     return `${p.year}-${p.month}-${p.day}`;
   };
   const uniqueDay=e=>String(e.event_type||'')+':'+localDay(e);
+  // Filter stale generated entries from cached API responses as well.
+  const existing=input.filter(e=>!(e.virtual_raid_weekend&&uniqueDay(e)==='raid_weekend:2027-01-01')&&!(e.virtual_vehicle_wipe&&uniqueDay(e)==='vehicle_wipe:2027-01-04'));
+  if(!planned.length)return existing;
   const existingDays=new Set(existing
     .filter(e=>['raid_weekend','vehicle_wipe'].includes(e.event_type)).map(uniqueDay));
   return [...existing,...planned.filter(e=>!existingDays.has(uniqueDay(e)))]

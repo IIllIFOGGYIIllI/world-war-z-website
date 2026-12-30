@@ -364,7 +364,7 @@
 
   const ensureRaidWeekendCalendar = () => loadAfterDashboardRuntime(() => loadScriptOnce(
     'raid-weekend-calendar',
-    'assets/js/dashboard/raid-weekends.js?v=1.0.1&rev=post-raid-maintenance-1',
+    'assets/js/dashboard/raid-weekends.js?v=1.0.1&rev=post-raid-maintenance-1&skip=20270101',
     () => Boolean(window.WWZRaidWeekends?.mergeEvents)
   ));
 
