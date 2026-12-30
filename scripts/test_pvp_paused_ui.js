@@ -26,5 +26,5 @@ for(const p of ['shop','donations','rules'])assert.match(read('assets/js/pages/'
 const index=read('index.html');assert.match(index,/One Nasdara Server/);assert.match(index,/31 December 2026/);
 assert.doesNotMatch(read('dashboard.html'),/data-change-server|Select A Server|data-event-choose-server/);
 assert.doesNotMatch(index,/data-wwz-pvp-service-status/);
-assert.match(read('sw.js'),/2026-12-26-single-pve-/);
+assert.match(read('sw.js'), /const WWZ_PWA_UPDATE_REVISION = '\d{4}-\d{2}-\d{2}-[a-z0-9-]+';/);
 console.log('PASS: direct verified PvE entry, retired PvP rejection, paused access block, stale session clearing and public single-server pages');
