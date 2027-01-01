@@ -269,7 +269,7 @@ jobs:
           revision = 'companion-{}-run-{}-{}'.format(version, os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
           patterns = (
               (r"^const WWZ_PWA_UPDATE_REVISION = '[^']+';$", "const WWZ_PWA_UPDATE_REVISION = '{}';".format(revision)),
-              (r"^const APP_CACHE_RELEASE = .+;$", "const APP_CACHE_RELEASE = `${WWZ_PWA_VERSION}-%s`;" % revision),
+              (r"^const APP_CACHE_RELEASE = .+;$", "const APP_CACHE_RELEASE = `${WWZ_PWA_VERSION}-${WWZ_PWA_UPDATE_REVISION}`;"),
           )
           for pattern, replacement in patterns:
               source, count = re.subn(pattern, lambda match: replacement, source, count=1, flags=re.MULTILINE)
